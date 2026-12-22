@@ -23,6 +23,19 @@
 /* Horse appearance (Settings > Appearance): saddle leather and hay. Unlocked with the code HORSE on this phone */
 :root[data-theme="horse"]{--bg:#1d130c;--surface:#2a1b11;--surface2:#3a2617;--line:rgba(230,190,140,.26);--text:#fbf1e4;--muted:#c9a77c;--pri:#e0a85c;--pri-ink:#1d130c}
 :root[data-theme="horse"] body{background:linear-gradient(180deg,#3a2415 0%,#1d130c 55%,#120b06 100%)}
+/* Horse look: horses walk slowly across the background, behind the app and never take a tap */
+#horses{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+:root[data-theme="horse"] #horses{display:block}
+:root[data-theme="horse"] #settings{background:transparent}
+#horses .hs{position:absolute;left:0;top:var(--y);width:var(--s);color:#d4a46a;opacity:.16;animation:horseWalk var(--d) linear var(--dl) infinite}
+#horses .hs.l{animation-name:horseWalkL}
+#horses .hf{display:block}
+#horses .hs.l .hf{transform:scaleX(-1)}
+#horses .hs svg{display:block;width:100%;height:auto;fill:currentColor;animation:horseTrot .6s ease-in-out infinite alternate}
+@keyframes horseWalk{from{transform:translate3d(-16vw,0,0)}to{transform:translate3d(116vw,0,0)}}
+@keyframes horseWalkL{from{transform:translate3d(116vw,0,0)}to{transform:translate3d(-16vw,0,0)}}
+@keyframes horseTrot{from{transform:translate3d(0,-2px,0)}to{transform:translate3d(0,2px,0)}}
+@media (prefers-reduced-motion: reduce){#horses .hs{display:none}}
 #spooky .bat{position:absolute;left:0;top:var(--y);width:var(--s);animation:batFly var(--d) linear var(--dl) infinite}
 #spooky .bat.l{animation-name:batFlyL}
 #spooky .bat svg{display:block;width:100%;height:auto;fill:#1c0e05;stroke:#ff7a18;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;animation:batBob 2.6s ease-in-out infinite alternate}
@@ -696,6 +709,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 </section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flakeShape" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 5.5l2.5-2M9.5 20.5L12 18.5l2.5 2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="snow" aria-hidden="true"></div>
+<div id="horses" aria-hidden="true"></div>
 <div id="spooky" aria-hidden="true"><div class="skel"><svg viewBox="0 0 120 190">
 <defs>
 <linearGradient id="bone" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="90" y2="185"><stop offset="0" stop-color="#fbf7ec"/><stop offset=".55" stop-color="#e5ddc8"/><stop offset="1" stop-color="#b8ae93"/></linearGradient>
@@ -3082,6 +3096,19 @@ $('glassStrength').oninput = e => {
     el.className = 'bat' + (left ? ' l' : '');
     el.style.cssText = `--y:${y}%;--s:${size}px;--d:${secs}s;--dl:${delay}s`;
     el.innerHTML = bat;
+    box.appendChild(el);
+  }
+})();
+// Horse look: horses walk slowly across the background, each at its own height, size, speed and direction
+(() => {
+  const box = $('horses');
+  const horse = '<svg viewBox="0 0 120 100"><ellipse cx="52" cy="52" rx="30" ry="14"/><path d="M70 46 C76 36 80 26 86 16 L92 8 L95 3 L99 7 L101 12 L110 22 Q113 26 110 29 L102 30 C98 33 94 36 92 42 L86 50 Z"/><path d="M26 44 C16 46 12 58 14 72 C18 62 22 58 28 56 Z"/><rect x="26" y="58" width="6.5" height="36" rx="3" transform="rotate(-6 29 58)"/><rect x="36" y="58" width="6.5" height="36" rx="3"/><rect x="70" y="58" width="6.5" height="36" rx="3"/><rect x="80" y="58" width="6.5" height="36" rx="3"/></svg>';
+  // [height (% of the screen), width (px), seconds to cross, delay (s), walks left (1) or right (0)]
+  for (const [y, size, secs, delay, left] of [[12, 70, 46, 0, 0], [38, 52, 58, -20, 1], [64, 80, 52, -34, 0], [84, 44, 62, -9, 1]]) {
+    const el = document.createElement('i');
+    el.className = 'hs' + (left ? ' l' : '');
+    el.style.cssText = `--y:${y}%;--s:${size}px;--d:${secs}s;--dl:${delay}s`;
+    el.innerHTML = `<span class="hf">${horse}</span>`;
     box.appendChild(el);
   }
 })();
