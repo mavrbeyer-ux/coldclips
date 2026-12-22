@@ -385,6 +385,16 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .pr-bio{display:block;width:100%;margin-top:6px;padding:10px 14px;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:16px;resize:none}
 .pr-actions{display:flex;justify-content:flex-end;margin-top:14px}
 .pr-actions .fr-btn:disabled{opacity:.5}
+/* Code manager (owner only) */
+.cm-card{padding:0 16px 16px}
+.cm-card .dx-p{margin:0;padding:14px 0 4px;color:var(--muted);font-size:14px;line-height:1.4}
+.cm-field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cm-field .fr-input{flex:1;min-width:0;max-width:60%;text-align:right;color:var(--text);color-scheme:dark}
+.cm-card .fr-btn{margin-top:14px;width:100%}
+.cm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.cm-row b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-row small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.cm-empty{color:var(--muted);font-size:14px;margin:12px 0 0}
 /* Profile screen (TikTok style): top bar, round avatar, name, stats, edit button, bio. Edit form below. */
 #pvView,#prEdit{padding:0 16px 28px;box-sizing:border-box;text-align:center}
 .tk-top{display:grid;grid-template-columns:88px 1fr 88px;align-items:center;height:52px}
@@ -779,6 +789,19 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <p class="dx-p">An AI that makes edits for you, plus extra features.</p>
       <div class="dx-free" id="dxFree" hidden>Free for you</div>
       <div class="dx-buy" id="dxBuy"><button disabled>Subscribe</button><small>Not available yet. Purchases aren't set up, so nobody can subscribe right now.</small></div>
+    </div>
+  </div>
+  <div class="st-group" id="codeMgrGroup" hidden>
+    <h3>Code manager</h3>
+    <div class="st-card cm-card">
+      <p class="dx-p">Only you see this. Codes made here work on this phone.</p>
+      <label class="cm-field"><span>Code</span><input id="cmCode" class="fr-input" maxlength="24" placeholder="e.g. spring25" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="cm-field"><span>Deluxe for</span><select id="cmDays" class="fr-input"><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="0">Always</option></select></label>
+      <label class="cm-field"><span>Uses per phone</span><select id="cmUses" class="fr-input"><option value="once">Once</option><option value="many">Unlimited</option></select></label>
+      <p class="fr-err" id="cmErr" hidden></p>
+      <p class="fr-ok" id="cmOk" hidden></p>
+      <button class="fr-btn" id="cmAdd" type="button">Add code</button>
+      <div id="cmList"></div>
     </div>
   </div>
   <div class="st-group">
@@ -2540,21 +2563,27 @@ function codeFail(text) {
   $('codeErr').textContent = text;
   $('codeErr').hidden = false;
 }
+// A code's rules: built-in codes, then codes made in the Code manager.
+function codeInfo(typed) {
+  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, typed)) return { code: typed, days: TIMED_CODES[typed].days, once: true };
+  if (typed === DELUXE_CODE) return { code: typed, days: 0, once: false };
+  return customCodes().find(c => c.code === typed) || null;
+}
 function tryCode() {
   const typed = $('codeIn').value.trim().toLowerCase();
+  const c = codeInfo(typed);
+  if (!c) return codeFail("That code isn't right.");
+  if (c.once && codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
   let msg;
-  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, typed)) {
-    if (codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
-    const until = Math.max(Date.now(), deluxeUntil()) + TIMED_CODES[typed].days * DAY_MS;
-    keep('cc-deluxe-until', String(until));
-    keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
-    msg = 'Deluxe is on until ' + new Date(until).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.';
-  } else if (typed === DELUXE_CODE) {
+  if (c.days === 0) {
     keep('cc-deluxe-code', '1');
     msg = 'Deluxe is unlocked on this phone.';
   } else {
-    return codeFail("That code isn't right.");
+    const until = Math.max(Date.now(), deluxeUntil()) + c.days * DAY_MS;
+    keep('cc-deluxe-until', String(until));
+    msg = 'Deluxe is on until ' + new Date(until).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.';
   }
+  if (!codesUsed().includes(typed)) keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
   $('codeIn').value = '';
   $('codeErr').hidden = true;
   $('codeOk').textContent = msg;
@@ -2564,6 +2593,58 @@ function tryCode() {
   scheduleDeluxeEnd();
 }
 $('codeGo').onclick = tryCode;
+// Code manager (owner only): makes codes that give Deluxe on this phone.
+function customCodes() { try { return JSON.parse(saved('cc-custom-codes')) || []; } catch (e) { return []; } }
+function saveCustomCodes(list) { keep('cc-custom-codes', JSON.stringify(list)); }
+function cmFail(t) { $('cmOk').hidden = true; $('cmErr').textContent = t; $('cmErr').hidden = false; }
+function cmGood(t) { $('cmErr').hidden = true; $('cmOk').textContent = t; $('cmOk').hidden = false; }
+function cmDaysText(d) { return d === 0 ? 'Always' : d === 1 ? '1 day' : d + ' days'; }
+function renderCodeMgr() {
+  $('codeMgrGroup').hidden = !appOwner;
+  if (!appOwner) return;
+  const list = $('cmList');
+  list.textContent = '';
+  const codes = customCodes();
+  if (!codes.length) {
+    const p = document.createElement('p');
+    p.className = 'cm-empty';
+    p.textContent = 'No codes yet.';
+    list.appendChild(p);
+    return;
+  }
+  for (const c of codes) {
+    const row = document.createElement('div');
+    row.className = 'cm-row';
+    const info = document.createElement('div');
+    const name = document.createElement('b');
+    name.textContent = c.code;
+    const detail = document.createElement('small');
+    detail.textContent = 'Deluxe: ' + cmDaysText(c.days) + ' · ' + (c.once ? 'once per phone' : 'unlimited');
+    info.append(name, detail);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'ac-pill danger';
+    del.textContent = 'Delete';
+    del.onclick = () => {
+      saveCustomCodes(customCodes().filter(x => x.code !== c.code));
+      renderCodeMgr();
+      cmGood('Deleted ' + c.code + '.');
+    };
+    row.append(info, del);
+    list.appendChild(row);
+  }
+}
+$('cmAdd').onclick = () => {
+  if (!appOwner) return;
+  const code = $('cmCode').value.trim().toLowerCase();
+  if (!/^[a-z0-9_-]{3,24}$/.test(code)) return cmFail('Codes use 3 to 24 letters, numbers, dashes or underscores.');
+  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, code) || code === DELUXE_CODE) return cmFail('That code is already built in.');
+  if (customCodes().some(x => x.code === code)) return cmFail('That code already exists.');
+  saveCustomCodes([...customCodes(), { code, days: Number($('cmDays').value), once: $('cmUses').value === 'once' }]);
+  $('cmCode').value = '';
+  renderCodeMgr();
+  cmGood('Added ' + code + '.');
+};
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
 // Who has Deluxe: the app's owner, or anyone who entered the passcode on this phone. Paid subscribers will count here once billing exists.
 function hasDeluxe() { return appOwner || codeUnlocked(); }
@@ -2954,6 +3035,7 @@ paintAppearance();
     appOwner = (await user?.isOwner()) === true;
   } catch (e) { appOwner = false; }
   paintAppearance();
+  renderCodeMgr();
   showDeluxeAsk();
 })();
 const menuBtn = $('menuBtn'), menuDrop = $('menuDrop');
@@ -2961,7 +3043,7 @@ menuBtn.onclick = e => { e.stopPropagation(); menuDrop.hidden = !menuDrop.hidden
 document.addEventListener('click', e => {
   if (!menuDrop.hidden && !menuDrop.contains(e.target)) { menuDrop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
 });
-$('menuSettings').onclick = () => { menuDrop.hidden = true; paintAppearance(); $('home').hidden = true; $('settings').hidden = false; window.scrollTo(0, 0); };
+$('menuSettings').onclick = () => { menuDrop.hidden = true; paintAppearance(); renderCodeMgr(); $('home').hidden = true; $('settings').hidden = false; window.scrollTo(0, 0); };
 $('setBack').onclick = () => { $('settings').hidden = true; $('home').hidden = false; };
 
 // Account: accounts are kept on this phone. The app opens only after signing in.
@@ -3362,7 +3444,7 @@ $('pvEditBtn').onclick = () => openEdit(null);
 $('pvAddBio').onclick = () => openEdit('prBio');
 $('pvPhotoBtn').onclick = () => { if (!prViewOnly) $('prFile').click(); };
 $('pvFriends').onclick = () => { $('profile').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
-$('pvMenu').onclick = () => { $('profile').hidden = true; paintAppearance(); $('settings').hidden = false; window.scrollTo(0, 0); };
+$('pvMenu').onclick = () => { $('profile').hidden = true; paintAppearance(); renderCodeMgr(); $('settings').hidden = false; window.scrollTo(0, 0); };
 $('prBack').onclick = () => { showProfEdit(false); setProfMsg('', ''); paintView(); };
 $('prSave').onclick = () => { if (saveProfile()) { showProfEdit(false); paintView(); } };
 $('prPhotoBtn').onclick = () => $('prFile').click();
