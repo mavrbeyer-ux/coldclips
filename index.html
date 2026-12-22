@@ -461,7 +461,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 <section id="home" hidden>
   <div class="hm-top"><div class="brand"><svg class="hm-logo" viewBox="14 40 502 180" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"><path d="M295.3 84.7A64 64 0 1 0 295.3 175.3"/><path d="M490.3 84.7A64 64 0 1 0 490.3 175.3"/></g><g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"><path d="M194.6 98A64 64 0 0 1 238.9 67"/><path d="M389.6 98A64 64 0 0 1 433.9 67"/></g><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
   <button class="hm-menu" id="menuBtn" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
-  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button></div>
+  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button><button id="menuLogout">Log out</button></div>
   </div>
   <h1 class="greet">Your projects</h1>
   <p class="sub">Edit videos and photos with precision.</p>
@@ -2956,12 +2956,14 @@ $('menuSwitch').onclick = () => { menuDrop.hidden = true; openAccounts(); };
 $('acctBack').onclick = () => { $('accounts').hidden = true; $('home').hidden = false; };
 $('acSwitch').onclick = () => { $('accounts').hidden = true; showAuth('signin'); $('auSub').textContent = 'Sign in to another account on this phone.'; };
 // Log out ends the session only. The account stays on this phone, so its username and password still sign it back in.
-$('acLogout').onclick = () => {
+function logOut() {
   keep(AU_SESSION, '');
   $('accounts').hidden = true;
   showAuth('signin');
   $('auSub').textContent = 'Signed out. Sign in with your username and password to get back into your account.';
-};
+}
+$('acLogout').onclick = logOut;
+$('menuLogout').onclick = () => { menuDrop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); logOut(); };
 $('acAdd').onclick = () => { $('accounts').hidden = true; showAuth('create'); };
 $('acDelete').onclick = () => { $('acDelBox').hidden = false; $('acDelErr').hidden = true; $('acDelPass').focus(); };
 $('acDelNo').onclick = () => { $('acDelBox').hidden = true; $('acDelPass').value = ''; };
