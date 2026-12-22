@@ -524,6 +524,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div class="st-group">
     <p class="ac-who" id="acWho"></p>
     <div class="st-card">
+      <button class="ac-btn" id="acLogout" type="button">Log out</button>
       <button class="ac-btn" id="acSwitch" type="button">Switch account</button>
       <button class="ac-btn" id="acAdd" type="button">Add Account</button>
       <button class="ac-btn" id="acDelete" type="button">Delete account</button>
@@ -2954,6 +2955,13 @@ function renderOwnerAccounts() {
 $('menuSwitch').onclick = () => { menuDrop.hidden = true; openAccounts(); };
 $('acctBack').onclick = () => { $('accounts').hidden = true; $('home').hidden = false; };
 $('acSwitch').onclick = () => { $('accounts').hidden = true; showAuth('signin'); $('auSub').textContent = 'Sign in to another account on this phone.'; };
+// Log out ends the session only. The account stays on this phone, so its username and password still sign it back in.
+$('acLogout').onclick = () => {
+  keep(AU_SESSION, '');
+  $('accounts').hidden = true;
+  showAuth('signin');
+  $('auSub').textContent = 'Signed out. Sign in with your username and password to get back into your account.';
+};
 $('acAdd').onclick = () => { $('accounts').hidden = true; showAuth('create'); };
 $('acDelete').onclick = () => { $('acDelBox').hidden = false; $('acDelErr').hidden = true; $('acDelPass').focus(); };
 $('acDelNo').onclick = () => { $('acDelBox').hidden = true; $('acDelPass').value = ''; };
