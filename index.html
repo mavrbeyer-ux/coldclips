@@ -20,31 +20,13 @@
 #spooky{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
 :root[data-theme="halloween"] #spooky{display:block}
 :root[data-theme="halloween"] #settings{background:transparent}
-/* Horse appearance (Settings > Appearance): saddle leather and hay. Unlocked with the code HORSE on this phone */
-:root[data-theme="horse"]{--bg:#1d130c;--surface:#2a1b11;--surface2:#3a2617;--line:rgba(230,190,140,.26);--text:#fbf1e4;--muted:#c9a77c;--pri:#e0a85c;--pri-ink:#1d130c}
-:root[data-theme="horse"] body{background:linear-gradient(180deg,#3a2415 0%,#1d130c 55%,#120b06 100%)}
-/* Horse look: horses walk slowly across the background, behind the app and never take a tap */
-#horses{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-:root[data-theme="horse"] #horses{display:block}
-:root[data-theme="horse"] #settings{background:transparent}
-#horses .hs{position:absolute;left:0;top:var(--y);width:var(--s);color:#d4a46a;opacity:.16;animation:horseWalk var(--d) linear var(--dl) infinite}
-#horses .hs.l{animation-name:horseWalkL}
-#horses .hf{display:block}
-#horses .hat{position:absolute;right:-26px;bottom:14%;width:230px;color:#d4a46a;opacity:.22;transform:rotate(-10deg)}
-#horses .hat svg{display:block;width:100%;height:auto;fill:currentColor}
-#horses .hs.l .hf{transform:scaleX(-1)}
-#horses .hs svg{display:block;width:100%;height:auto;fill:currentColor;animation:horseTrot .6s ease-in-out infinite alternate}
-@keyframes horseWalk{from{transform:translate3d(-16vw,0,0)}to{transform:translate3d(116vw,0,0)}}
-@keyframes horseWalkL{from{transform:translate3d(116vw,0,0)}to{transform:translate3d(-16vw,0,0)}}
-@keyframes horseTrot{from{transform:translate3d(0,-2px,0)}to{transform:translate3d(0,2px,0)}}
-@media (prefers-reduced-motion: reduce){#horses .hs{display:none}}
 /* New Year appearance (Settings > Appearance): midnight blue and gold with fireworks. Available January 1 to 31 */
 :root[data-theme="newyear"]{--bg:#000;--surface:#0e1530;--surface2:#18224a;--line:rgba(255,220,140,.26);--text:#fff8e6;--muted:#b9c2e6;--pri:#ffd166;--pri-ink:#070b1c}
 :root[data-theme="newyear"] body{background:#000}
 :root[data-theme="newyear"] #settings{background:transparent}
 /* Fireworks burst in the background, behind the app and never take a tap */
 #fireworks{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-:root[data-theme="newyear"] #fireworks,:root[data-theme="horse"] #fireworks{display:block}
+:root[data-theme="newyear"] #fireworks{display:block}
 #fireworks .burst{position:absolute;width:0;height:0}
 #fireworks .spark{position:absolute;left:0;top:0;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);animation:nyBurst 1.5s ease-out forwards}
 @keyframes nyBurst{0%{transform:translate3d(0,0,0) scale(1.4);opacity:1}60%{opacity:.9}100%{transform:translate3d(var(--x),var(--y),0) scale(.3);opacity:0}}
@@ -723,7 +705,6 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flakeShape" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 5.5l2.5-2M9.5 20.5L12 18.5l2.5 2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="snow" aria-hidden="true"></div>
 <div id="fireworks" aria-hidden="true"></div>
-<div id="horses" aria-hidden="true"><div class="hat"><svg viewBox="0 0 200 110"><path d="M6 74 C40 56 64 62 100 62 C136 62 160 56 194 74 C170 96 130 98 100 98 C70 98 30 96 6 74 Z"/><path d="M54 70 C50 44 54 20 68 14 C80 10 88 22 100 26 C112 22 120 10 132 14 C146 20 150 44 146 70 C130 64 70 64 54 70 Z"/></svg></div></div>
 <div id="spooky" aria-hidden="true"><div class="skel"><svg viewBox="0 0 120 190">
 <defs>
 <linearGradient id="bone" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="90" y2="185"><stop offset="0" stop-color="#fbf7ec"/><stop offset=".55" stop-color="#e5ddc8"/><stop offset="1" stop-color="#b8ae93"/></linearGradient>
@@ -815,7 +796,6 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <button class="st-pick" role="radio" data-look="christmas"><span>Holiday <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="xmasNote">Available December 1 to 31</small></button>
       <button class="st-pick" role="radio" data-look="halloween"><span>Holiday <em class="st-limited hw" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="hallNote">Available October 1 to 31</small></button>
       <button class="st-pick" role="radio" data-look="newyear"><span>New Year <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="nyNote">Available January 1 to 31</small></button>
-      <button class="st-pick" role="radio" data-look="horse"><span>Western <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="horseNote">Enter a code to unlock</small></button>
     </div>
   </div>
   <div class="st-group" id="glassGroup">
@@ -2581,8 +2561,6 @@ $('dxMore').onclick = () => {
 $('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
 // Passcode: turns on Deluxe on this phone. The code is written in the app's source, so this is a light lock, not a secret.
 const DELUXE_CODE = 'ilikefemboys';
-// Unlocks the Horse look in Settings > Appearance on this phone
-const HORSE_CODE = 'horse';
 // Owner passcode for the website copy (no platform owner there). Turns on owner tools on this phone only.
 const OWNER_CODE = 'owner-cc-7k2qz';
 // Timed codes: each gives Deluxe for a set number of days, and each can be redeemed once on this phone.
@@ -2662,17 +2640,12 @@ async function tryCode() {
     keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
     return codeDone(msg);
   }
-  if (typed === HORSE_CODE) {
-    keep('cc-look-horse', '1');
-    paintAppearance();
-    return codeDone('Western look unlocked. Pick it in Settings > Appearance.');
-  }
   if (typed === DELUXE_CODE) return codeDone(grantDeluxe(0));
   return redeemServerCode(typed);
 }
 $('codeGo').onclick = tryCode;
 // Code manager (owner only): add and delete codes, see who used each one, and stop someone with the red dot.
-const CM_BUILT_IN = name => Object.prototype.hasOwnProperty.call(TIMED_CODES, name) || name === DELUXE_CODE || name === HORSE_CODE || name === OWNER_CODE;
+const CM_BUILT_IN = name => Object.prototype.hasOwnProperty.call(TIMED_CODES, name) || name === DELUXE_CODE || name === OWNER_CODE;
 function cmFail(t) { $('cmOk').hidden = true; $('cmErr').textContent = t; $('cmErr').hidden = false; }
 function cmGood(t) { $('cmErr').hidden = true; $('cmOk').textContent = t; $('cmOk').hidden = false; }
 function cmDaysText(d) { return d === 0 ? 'Always' : d === 1 ? '1 day' : d + ' days'; }
@@ -3139,31 +3112,18 @@ $('glassStrength').oninput = e => {
   };
   const tick = () => {
     const look = document.documentElement.dataset.theme;
-    if (look === 'newyear' || look === 'horse') launch();
+    if (look === 'newyear') launch();
     setTimeout(tick, 900 + Math.random() * 1300);
   };
   setTimeout(tick, 600);
 })();
-// Horse look: horses walk slowly across the background, each at its own height, size, speed and direction
-(() => {
-  const box = $('horses');
-  const horse = '<svg viewBox="0 0 120 100"><ellipse cx="52" cy="52" rx="30" ry="14"/><path d="M70 46 C76 36 80 26 86 16 L92 8 L95 3 L99 7 L101 12 L110 22 Q113 26 110 29 L102 30 C98 33 94 36 92 42 L86 50 Z"/><path d="M26 44 C16 46 12 58 14 72 C18 62 22 58 28 56 Z"/><rect x="26" y="58" width="6.5" height="36" rx="3" transform="rotate(-6 29 58)"/><rect x="36" y="58" width="6.5" height="36" rx="3"/><rect x="70" y="58" width="6.5" height="36" rx="3"/><rect x="80" y="58" width="6.5" height="36" rx="3"/></svg>';
-  // [height (% of the screen), width (px), seconds to cross, delay (s), walks left (1) or right (0)]
-  for (const [y, size, secs, delay, left] of []) { // no walking horses in the Western look
-    const el = document.createElement('i');
-    el.className = 'hs' + (left ? ' l' : '');
-    el.style.cssText = `--y:${y}%;--s:${size}px;--d:${secs}s;--dl:${delay}s`;
-    el.innerHTML = `<span class="hf">${horse}</span>`;
-    box.appendChild(el);
-  }
-})();
 // Appearance: Default, or a holiday look. Christmas is available from December 1 to December 31 and Halloween from October 1 to October 31
 // (this phone's date). The owner of the app can always use Halloween.
-const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true }, newyear: { month: 0 }, horse: { month: null, unlockKey: 'cc-look-horse' } }; // month numbers: 9 is October, 11 is December. Horse has no month: it unlocks with a code
+const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true }, newyear: { month: 0 } }; // month numbers: 9 is October, 11 is December
 let appOwner = false; // true once the platform says this viewer owns the app
 function isLook(name) { return Object.prototype.hasOwnProperty.call(LOOKS, name); }
 function lookInSeason(name) { return LOOKS[name].month !== null && new Date().getMonth() === LOOKS[name].month; }
-function lookAvailable(name) { return lookInSeason(name) || (!!LOOKS[name].ownerAlways && appOwner) || (!!LOOKS[name].unlockKey && saved(LOOKS[name].unlockKey) === '1'); }
+function lookAvailable(name) { return lookInSeason(name) || (!!LOOKS[name].ownerAlways && appOwner); }
 function paintAppearance() {
   const pick = saved('cc-appearance');
   const look = isLook(pick) && lookAvailable(pick) ? pick : 'default';
@@ -3178,7 +3138,6 @@ function paintAppearance() {
   $('xmasNote').textContent = lookInSeason('christmas') ? 'Christmas' : 'Available December 1 to 31';
   $('hallNote').textContent = lookInSeason('halloween') || appOwner ? 'Halloween' : 'Available October 1 to 31';
   $('nyNote').textContent = lookInSeason('newyear') ? 'New Year' : 'Available January 1 to 31';
-  $('horseNote').textContent = lookAvailable('horse') ? 'Unlocked' : 'Enter a code to unlock';
   paintDeluxe();
 }
 // Deluxe in Settings: $9.99 a month for everyone, free for the app's owner. Nothing can be bought yet.
