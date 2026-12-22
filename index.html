@@ -32,14 +32,23 @@
 #horses .hf{display:block}
 #horses .hat{position:absolute;right:-26px;bottom:14%;width:230px;color:#d4a46a;opacity:.22;transform:rotate(-10deg)}
 #horses .hat svg{display:block;width:100%;height:auto;fill:currentColor}
-#horses .cactus{position:absolute;left:-6px;bottom:4%;width:112px;color:#9bb07f;opacity:.22}
-#horses .cactus svg{display:block;width:100%;height:auto;fill:currentColor}
 #horses .hs.l .hf{transform:scaleX(-1)}
 #horses .hs svg{display:block;width:100%;height:auto;fill:currentColor;animation:horseTrot .6s ease-in-out infinite alternate}
 @keyframes horseWalk{from{transform:translate3d(-16vw,0,0)}to{transform:translate3d(116vw,0,0)}}
 @keyframes horseWalkL{from{transform:translate3d(116vw,0,0)}to{transform:translate3d(-16vw,0,0)}}
 @keyframes horseTrot{from{transform:translate3d(0,-2px,0)}to{transform:translate3d(0,2px,0)}}
 @media (prefers-reduced-motion: reduce){#horses .hs{display:none}}
+/* New Year appearance (Settings > Appearance): midnight blue and gold with fireworks. Available January 1 to 31 */
+:root[data-theme="newyear"]{--bg:#000;--surface:#0e1530;--surface2:#18224a;--line:rgba(255,220,140,.26);--text:#fff8e6;--muted:#b9c2e6;--pri:#ffd166;--pri-ink:#070b1c}
+:root[data-theme="newyear"] body{background:#000}
+:root[data-theme="newyear"] #settings{background:transparent}
+/* Fireworks burst in the background, behind the app and never take a tap */
+#fireworks{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+:root[data-theme="newyear"] #fireworks,:root[data-theme="horse"] #fireworks{display:block}
+#fireworks .burst{position:absolute;width:0;height:0}
+#fireworks .spark{position:absolute;left:0;top:0;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);animation:nyBurst 1.5s ease-out forwards}
+@keyframes nyBurst{0%{transform:translate3d(0,0,0) scale(1.4);opacity:1}60%{opacity:.9}100%{transform:translate3d(var(--x),var(--y),0) scale(.3);opacity:0}}
+@media (prefers-reduced-motion: reduce){#fireworks .burst{display:none}}
 #spooky .bat{position:absolute;left:0;top:var(--y);width:var(--s);animation:batFly var(--d) linear var(--dl) infinite}
 #spooky .bat.l{animation-name:batFlyL}
 #spooky .bat svg{display:block;width:100%;height:auto;fill:#1c0e05;stroke:#ff7a18;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;animation:batBob 2.6s ease-in-out infinite alternate}
@@ -713,7 +722,8 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 </section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flakeShape" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 5.5l2.5-2M9.5 20.5L12 18.5l2.5 2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="snow" aria-hidden="true"></div>
-<div id="horses" aria-hidden="true"><div class="cactus"><svg viewBox="0 0 100 160"><rect x="40" y="10" width="20" height="140" rx="10"/><rect x="18" y="62" width="26" height="12" rx="6"/><rect x="12" y="36" width="12" height="38" rx="6"/><rect x="56" y="50" width="26" height="12" rx="6"/><rect x="76" y="26" width="12" height="36" rx="6"/></svg></div><div class="hat"><svg viewBox="0 0 200 110"><path d="M6 74 C40 56 64 62 100 62 C136 62 160 56 194 74 C170 96 130 98 100 98 C70 98 30 96 6 74 Z"/><path d="M54 70 C50 44 54 20 68 14 C80 10 88 22 100 26 C112 22 120 10 132 14 C146 20 150 44 146 70 C130 64 70 64 54 70 Z"/></svg></div></div>
+<div id="fireworks" aria-hidden="true"></div>
+<div id="horses" aria-hidden="true"><div class="hat"><svg viewBox="0 0 200 110"><path d="M6 74 C40 56 64 62 100 62 C136 62 160 56 194 74 C170 96 130 98 100 98 C70 98 30 96 6 74 Z"/><path d="M54 70 C50 44 54 20 68 14 C80 10 88 22 100 26 C112 22 120 10 132 14 C146 20 150 44 146 70 C130 64 70 64 54 70 Z"/></svg></div></div>
 <div id="spooky" aria-hidden="true"><div class="skel"><svg viewBox="0 0 120 190">
 <defs>
 <linearGradient id="bone" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="90" y2="185"><stop offset="0" stop-color="#fbf7ec"/><stop offset=".55" stop-color="#e5ddc8"/><stop offset="1" stop-color="#b8ae93"/></linearGradient>
@@ -804,6 +814,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <button class="st-pick" role="radio" data-look="default"><span>Default</span></button>
       <button class="st-pick" role="radio" data-look="christmas"><span>Holiday <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="xmasNote">Available December 1 to 31</small></button>
       <button class="st-pick" role="radio" data-look="halloween"><span>Holiday <em class="st-limited hw" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="hallNote">Available October 1 to 31</small></button>
+      <button class="st-pick" role="radio" data-look="newyear"><span>New Year <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="nyNote">Available January 1 to 31</small></button>
       <button class="st-pick" role="radio" data-look="horse"><span>Western <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="horseNote">Enter a code to unlock</small></button>
     </div>
   </div>
@@ -3103,12 +3114,42 @@ $('glassStrength').oninput = e => {
     box.appendChild(el);
   }
 })();
+// New Year look: fireworks burst across the background, each in its own place and color
+(() => {
+  const box = $('fireworks');
+  const colors = ['#ffd166', '#fff8e6', '#ff7aa8', '#7fe7ff', '#b8ff9e'];
+  const launch = () => {
+    const burst = document.createElement('i');
+    burst.className = 'burst';
+    burst.style.left = (10 + Math.random() * 80) + '%';
+    burst.style.top = (8 + Math.random() * 50) + '%';
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    for (let n = 0; n < 16; n++) {
+      const a = (n / 16) * Math.PI * 2 + Math.random() * 0.2;
+      const r = 90 + Math.random() * 80;
+      const s = document.createElement('i');
+      s.className = 'spark';
+      s.style.setProperty('--c', Math.random() < 0.3 ? colors[Math.floor(Math.random() * colors.length)] : color);
+      s.style.setProperty('--x', (Math.cos(a) * r).toFixed(1) + 'px');
+      s.style.setProperty('--y', (Math.sin(a) * r).toFixed(1) + 'px');
+      burst.appendChild(s);
+    }
+    box.appendChild(burst);
+    setTimeout(() => burst.remove(), 1700);
+  };
+  const tick = () => {
+    const look = document.documentElement.dataset.theme;
+    if (look === 'newyear' || look === 'horse') launch();
+    setTimeout(tick, 900 + Math.random() * 1300);
+  };
+  setTimeout(tick, 600);
+})();
 // Horse look: horses walk slowly across the background, each at its own height, size, speed and direction
 (() => {
   const box = $('horses');
   const horse = '<svg viewBox="0 0 120 100"><ellipse cx="52" cy="52" rx="30" ry="14"/><path d="M70 46 C76 36 80 26 86 16 L92 8 L95 3 L99 7 L101 12 L110 22 Q113 26 110 29 L102 30 C98 33 94 36 92 42 L86 50 Z"/><path d="M26 44 C16 46 12 58 14 72 C18 62 22 58 28 56 Z"/><rect x="26" y="58" width="6.5" height="36" rx="3" transform="rotate(-6 29 58)"/><rect x="36" y="58" width="6.5" height="36" rx="3"/><rect x="70" y="58" width="6.5" height="36" rx="3"/><rect x="80" y="58" width="6.5" height="36" rx="3"/></svg>';
   // [height (% of the screen), width (px), seconds to cross, delay (s), walks left (1) or right (0)]
-  for (const [y, size, secs, delay, left] of [[12, 70, 46, 0, 0], [38, 52, 58, -20, 1], [64, 80, 52, -34, 0], [84, 44, 62, -9, 1]]) {
+  for (const [y, size, secs, delay, left] of []) { // no walking horses in the Western look
     const el = document.createElement('i');
     el.className = 'hs' + (left ? ' l' : '');
     el.style.cssText = `--y:${y}%;--s:${size}px;--d:${secs}s;--dl:${delay}s`;
@@ -3118,7 +3159,7 @@ $('glassStrength').oninput = e => {
 })();
 // Appearance: Default, or a holiday look. Christmas is available from December 1 to December 31 and Halloween from October 1 to October 31
 // (this phone's date). The owner of the app can always use Halloween.
-const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true }, horse: { month: null, unlockKey: 'cc-look-horse' } }; // month numbers: 9 is October, 11 is December. Horse has no month: it unlocks with a code
+const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true }, newyear: { month: 0 }, horse: { month: null, unlockKey: 'cc-look-horse' } }; // month numbers: 9 is October, 11 is December. Horse has no month: it unlocks with a code
 let appOwner = false; // true once the platform says this viewer owns the app
 function isLook(name) { return Object.prototype.hasOwnProperty.call(LOOKS, name); }
 function lookInSeason(name) { return LOOKS[name].month !== null && new Date().getMonth() === LOOKS[name].month; }
@@ -3136,6 +3177,7 @@ function paintAppearance() {
   // The small text names the holiday, or says when it is available
   $('xmasNote').textContent = lookInSeason('christmas') ? 'Christmas' : 'Available December 1 to 31';
   $('hallNote').textContent = lookInSeason('halloween') || appOwner ? 'Halloween' : 'Available October 1 to 31';
+  $('nyNote').textContent = lookInSeason('newyear') ? 'New Year' : 'Available January 1 to 31';
   $('horseNote').textContent = lookAvailable('horse') ? 'Unlocked' : 'Enter a code to unlock';
   paintDeluxe();
 }
