@@ -2538,6 +2538,8 @@ $('dxMore').onclick = () => {
 $('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
 // Passcode: turns on Deluxe on this phone. The code is written in the app's source, so this is a light lock, not a secret.
 const DELUXE_CODE = 'ilikefemboys';
+// Owner passcode for the website copy (no platform owner there). Turns on owner tools on this phone only.
+const OWNER_CODE = 'owner-cc-7k2qz';
 // Timed codes: each gives Deluxe for a set number of days, and each can be redeemed once on this phone.
 const TIMED_CODES = { mint: { days: 1 } };
 function deluxeUntil() { return Number(saved('cc-deluxe-until')) || 0; }
@@ -2571,6 +2573,18 @@ function codeInfo(typed) {
 }
 function tryCode() {
   const typed = $('codeIn').value.trim().toLowerCase();
+  if (typed === OWNER_CODE) {
+    keep('cc-owner-web', '1');
+    appOwner = true;
+    $('codeIn').value = '';
+    $('codeErr').hidden = true;
+    $('codeOk').textContent = 'Owner tools are on for this phone.';
+    $('codeOk').hidden = false;
+    paintAppearance();
+    renderCodeMgr();
+    paintDeluxe();
+    return;
+  }
   const c = codeInfo(typed);
   if (!c) return codeFail("That code isn't right.");
   if (c.once && codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
@@ -3032,8 +3046,8 @@ paintAppearance();
 (async () => {
   try {
     const user = await window.claude?.use?.('user');
-    appOwner = (await user?.isOwner()) === true;
-  } catch (e) { appOwner = false; }
+    appOwner = (await user?.isOwner()) === true || saved('cc-owner-web') === '1';
+  } catch (e) { appOwner = saved('cc-owner-web') === '1'; }
   paintAppearance();
   renderCodeMgr();
   showDeluxeAsk();
