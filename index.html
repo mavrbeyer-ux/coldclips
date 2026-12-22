@@ -20,6 +20,9 @@
 #spooky{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
 :root[data-theme="halloween"] #spooky{display:block}
 :root[data-theme="halloween"] #settings{background:transparent}
+/* Horse appearance (Settings > Appearance): saddle leather and hay. Unlocked with the code HORSE on this phone */
+:root[data-theme="horse"]{--bg:#1d130c;--surface:#2a1b11;--surface2:#3a2617;--line:rgba(230,190,140,.26);--text:#fbf1e4;--muted:#c9a77c;--pri:#e0a85c;--pri-ink:#1d130c}
+:root[data-theme="horse"] body{background:linear-gradient(180deg,#3a2415 0%,#1d130c 55%,#120b06 100%)}
 #spooky .bat{position:absolute;left:0;top:var(--y);width:var(--s);animation:batFly var(--d) linear var(--dl) infinite}
 #spooky .bat.l{animation-name:batFlyL}
 #spooky .bat svg{display:block;width:100%;height:auto;fill:#1c0e05;stroke:#ff7a18;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;animation:batBob 2.6s ease-in-out infinite alternate}
@@ -395,6 +398,16 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .cm-row b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-row small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
 .cm-empty{color:var(--muted);font-size:14px;margin:12px 0 0}
+.cm-actions{display:flex;gap:8px;flex:none}
+.cm-code{border-top:1px solid var(--line)}
+.cm-code .cm-row{border-top:none}
+.cm-people{padding:0 0 10px}
+.cm-people .cm-empty{padding-left:0}
+.cm-person{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 10px 12px;border-top:1px solid var(--line)}
+.cm-person b{display:block;font-size:14px}
+.cm-person small{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+.cm-dot{width:26px;height:26px;flex:none;border-radius:50%;border:none;background:#ff3b30;box-shadow:0 0 0 4px rgba(255,59,48,.25)}
+.cm-dot.off{background:var(--surface2);box-shadow:none;border:1px solid var(--line)}
 /* Profile screen (TikTok style): top bar, round avatar, name, stats, edit button, bio. Edit form below. */
 #pvView,#prEdit{padding:0 16px 28px;box-sizing:border-box;text-align:center}
 .tk-top{display:grid;grid-template-columns:88px 1fr 88px;align-items:center;height:52px}
@@ -773,6 +786,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <button class="st-pick" role="radio" data-look="default"><span>Default</span></button>
       <button class="st-pick" role="radio" data-look="christmas"><span>Holiday <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="xmasNote">Available December 1 to 31</small></button>
       <button class="st-pick" role="radio" data-look="halloween"><span>Holiday <em class="st-limited hw" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="hallNote">Available October 1 to 31</small></button>
+      <button class="st-pick" role="radio" data-look="horse"><span>Horse <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="horseNote">Enter a code to unlock</small></button>
     </div>
   </div>
   <div class="st-group" id="glassGroup">
@@ -794,10 +808,10 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div class="st-group" id="codeMgrGroup" hidden>
     <h3>Code manager</h3>
     <div class="st-card cm-card">
-      <p class="dx-p">Only you see this. Codes made here work on this phone.</p>
+      <p class="dx-p">Only you see this. Codes work on every phone, and each person can use a code once.</p>
       <label class="cm-field"><span>Code</span><input id="cmCode" class="fr-input" maxlength="24" placeholder="e.g. spring25" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <label class="cm-field"><span>Deluxe for</span><select id="cmDays" class="fr-input"><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="0">Always</option></select></label>
-      <label class="cm-field"><span>Uses per phone</span><select id="cmUses" class="fr-input"><option value="once">Once</option><option value="many">Unlimited</option></select></label>
+      <label class="cm-field"><span>How many people</span><input id="cmMax" class="fr-input" inputmode="numeric" placeholder="Unlimited" autocomplete="off"></label>
       <p class="fr-err" id="cmErr" hidden></p>
       <p class="fr-ok" id="cmOk" hidden></p>
       <button class="fr-btn" id="cmAdd" type="button">Add code</button>
@@ -2538,6 +2552,8 @@ $('dxMore').onclick = () => {
 $('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
 // Passcode: turns on Deluxe on this phone. The code is written in the app's source, so this is a light lock, not a secret.
 const DELUXE_CODE = 'ilikefemboys';
+// Unlocks the Horse look in Settings > Appearance on this phone
+const HORSE_CODE = 'horse';
 // Owner passcode for the website copy (no platform owner there). Turns on owner tools on this phone only.
 const OWNER_CODE = 'owner-cc-7k2qz';
 // Timed codes: each gives Deluxe for a set number of days, and each can be redeemed once on this phone.
@@ -2565,13 +2581,39 @@ function codeFail(text) {
   $('codeErr').textContent = text;
   $('codeErr').hidden = false;
 }
-// A code's rules: built-in codes, then codes made in the Code manager.
-function codeInfo(typed) {
-  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, typed)) return { code: typed, days: TIMED_CODES[typed].days, once: true };
-  if (typed === DELUXE_CODE) return { code: typed, days: 0, once: false };
-  return customCodes().find(c => c.code === typed) || null;
+// Codes made in the Code manager live on the server, so they work on every phone and are counted there.
+const CODES_URL = 'https://jkhlvfmspxkkwroatvrc.supabase.co/functions/v1/codes';
+async function codesCall(body) {
+  const res = await fetch(CODES_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return res.json();
 }
-function tryCode() {
+const ownerCall = body => codesCall({ ...body, owner: OWNER_CODE });
+function fmtUntil(t) { return new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+function grantDeluxe(days) {
+  if (days === 0) { keep('cc-deluxe-code', '1'); return 'Deluxe is unlocked on this phone.'; }
+  const until = Math.max(Date.now(), deluxeUntil()) + days * DAY_MS;
+  keep('cc-deluxe-until', String(until));
+  return 'Deluxe is on until ' + fmtUntil(until) + '.';
+}
+function codeDone(msg) {
+  $('codeIn').value = '';
+  $('codeErr').hidden = true;
+  $('codeOk').textContent = msg;
+  $('codeOk').hidden = false;
+  $('deluxeAsk').hidden = true;
+  paintDeluxe();
+  scheduleDeluxeEnd();
+}
+async function redeemServerCode(code) {
+  const me = myKey();
+  if (!me) return codeFail('Sign in to an account to use this code.');
+  let data;
+  try { data = await codesCall({ action: 'redeem', code, account: me }); }
+  catch (e) { return codeFail('Could not check that code. Check your connection and try again.'); }
+  if (!data.ok) return codeFail(data.message || "That code isn't right.");
+  codeDone(grantDeluxe(data.days));
+}
+async function tryCode() {
   const typed = $('codeIn').value.trim().toLowerCase();
   if (typed === OWNER_CODE) {
     keep('cc-owner-web', '1');
@@ -2585,78 +2627,114 @@ function tryCode() {
     paintDeluxe();
     return;
   }
-  const c = codeInfo(typed);
-  if (!c) return codeFail("That code isn't right.");
-  if (c.once && codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
-  let msg;
-  if (c.days === 0) {
-    keep('cc-deluxe-code', '1');
-    msg = 'Deluxe is unlocked on this phone.';
-  } else {
-    const until = Math.max(Date.now(), deluxeUntil()) + c.days * DAY_MS;
-    keep('cc-deluxe-until', String(until));
-    msg = 'Deluxe is on until ' + new Date(until).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.';
+  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, typed)) {
+    if (codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
+    const msg = grantDeluxe(TIMED_CODES[typed].days);
+    keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
+    return codeDone(msg);
   }
-  if (!codesUsed().includes(typed)) keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
-  $('codeIn').value = '';
-  $('codeErr').hidden = true;
-  $('codeOk').textContent = msg;
-  $('codeOk').hidden = false;
-  $('deluxeAsk').hidden = true;
-  paintDeluxe();
-  scheduleDeluxeEnd();
+  if (typed === HORSE_CODE) {
+    keep('cc-look-horse', '1');
+    paintAppearance();
+    return codeDone('Horse look unlocked. Pick it in Settings > Appearance.');
+  }
+  if (typed === DELUXE_CODE) return codeDone(grantDeluxe(0));
+  return redeemServerCode(typed);
 }
 $('codeGo').onclick = tryCode;
-// Code manager (owner only): makes codes that give Deluxe on this phone.
-function customCodes() { try { return JSON.parse(saved('cc-custom-codes')) || []; } catch (e) { return []; } }
-function saveCustomCodes(list) { keep('cc-custom-codes', JSON.stringify(list)); }
+// Code manager (owner only): add and delete codes, see who used each one, and stop someone with the red dot.
+const CM_BUILT_IN = name => Object.prototype.hasOwnProperty.call(TIMED_CODES, name) || name === DELUXE_CODE || name === HORSE_CODE || name === OWNER_CODE;
 function cmFail(t) { $('cmOk').hidden = true; $('cmErr').textContent = t; $('cmErr').hidden = false; }
 function cmGood(t) { $('cmErr').hidden = true; $('cmOk').textContent = t; $('cmOk').hidden = false; }
 function cmDaysText(d) { return d === 0 ? 'Always' : d === 1 ? '1 day' : d + ' days'; }
-function renderCodeMgr() {
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+async function renderCodeMgr() {
   $('codeMgrGroup').hidden = !appOwner;
   if (!appOwner) return;
   const list = $('cmList');
+  list.textContent = 'Loading codes…';
+  let data;
+  try { data = await ownerCall({ action: 'list' }); }
+  catch (e) { list.textContent = ''; return cmFail('Could not reach the code server.'); }
+  if (data.error) { list.textContent = ''; return cmFail(data.error); }
   list.textContent = '';
-  const codes = customCodes();
-  if (!codes.length) {
-    const p = document.createElement('p');
-    p.className = 'cm-empty';
-    p.textContent = 'No codes yet.';
-    list.appendChild(p);
-    return;
-  }
-  for (const c of codes) {
-    const row = document.createElement('div');
-    row.className = 'cm-row';
-    const info = document.createElement('div');
-    const name = document.createElement('b');
-    name.textContent = c.code;
-    const detail = document.createElement('small');
-    detail.textContent = 'Deluxe: ' + cmDaysText(c.days) + ' · ' + (c.once ? 'once per phone' : 'unlimited');
-    info.append(name, detail);
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'ac-pill danger';
-    del.textContent = 'Delete';
-    del.onclick = () => {
-      saveCustomCodes(customCodes().filter(x => x.code !== c.code));
-      renderCodeMgr();
-      cmGood('Deleted ' + c.code + '.');
-    };
-    row.append(info, del);
-    list.appendChild(row);
-  }
+  if (!data.codes.length) { list.appendChild(el('p', 'cm-empty', 'No codes yet.')); return; }
+  for (const c of data.codes) list.appendChild(codeRow(c));
 }
-$('cmAdd').onclick = () => {
+function codeRow(c) {
+  const wrap = el('div', 'cm-code');
+  const row = el('div', 'cm-row');
+  const info = el('div');
+  const used = c.max_uses === null ? c.used + ' used · unlimited' : c.used + ' of ' + c.max_uses + ' used';
+  info.append(el('b', '', c.code), el('small', '', 'Deluxe: ' + cmDaysText(c.days) + ' · ' + used));
+  const actions = el('div', 'cm-actions');
+  const people = el('button', 'ac-pill', 'People');
+  people.type = 'button';
+  const del = el('button', 'ac-pill danger', 'Delete');
+  del.type = 'button';
+  const panel = el('div', 'cm-people');
+  panel.hidden = true;
+  people.onclick = () => togglePeople(c.code, panel);
+  del.onclick = async () => {
+    let r;
+    try { r = await ownerCall({ action: 'delete', code: c.code }); }
+    catch (e) { return cmFail('Could not reach the code server.'); }
+    if (r.error) return cmFail(r.error);
+    await renderCodeMgr();
+    cmGood('Deleted ' + c.code + '.');
+  };
+  actions.append(people, del);
+  row.append(info, actions);
+  wrap.append(row, panel);
+  return wrap;
+}
+async function togglePeople(code, panel) {
+  if (!panel.hidden) { panel.hidden = true; return; }
+  panel.hidden = false;
+  panel.textContent = 'Loading…';
+  let r;
+  try { r = await ownerCall({ action: 'transcripts', code }); }
+  catch (e) { panel.textContent = 'Could not reach the code server.'; return; }
+  if (r.error) { panel.textContent = r.error; return; }
+  panel.textContent = '';
+  if (!r.people.length) { panel.appendChild(el('p', 'cm-empty', 'Nobody has used this code yet.')); return; }
+  for (const p of r.people) panel.appendChild(personRow(code, p, panel));
+}
+function personRow(code, p, panel) {
+  const row = el('div', 'cm-person');
+  const info = el('div');
+  const when = new Date(p.redeemed_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  info.append(el('b', '', '@' + p.account), el('small', '', (p.blocked ? 'Blocked' : 'Used') + ' · ' + when));
+  const dot = el('button', p.blocked ? 'cm-dot off' : 'cm-dot');
+  dot.type = 'button';
+  const label = p.blocked ? 'Let this person use the code again' : 'Stop this person from using the code';
+  dot.setAttribute('aria-label', label);
+  dot.title = label;
+  dot.onclick = async () => {
+    let r;
+    try { r = await ownerCall({ action: 'block', code, account: p.account, blocked: !p.blocked }); }
+    catch (e) { return cmFail('Could not reach the code server.'); }
+    if (r.error) return cmFail(r.error);
+    panel.hidden = true;
+    await togglePeople(code, panel);
+  };
+  row.append(info, dot);
+  return row;
+}
+$('cmAdd').onclick = async () => {
   if (!appOwner) return;
   const code = $('cmCode').value.trim().toLowerCase();
+  const maxRaw = $('cmMax').value.trim();
   if (!/^[a-z0-9_-]{3,24}$/.test(code)) return cmFail('Codes use 3 to 24 letters, numbers, dashes or underscores.');
-  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, code) || code === DELUXE_CODE) return cmFail('That code is already built in.');
-  if (customCodes().some(x => x.code === code)) return cmFail('That code already exists.');
-  saveCustomCodes([...customCodes(), { code, days: Number($('cmDays').value), once: $('cmUses').value === 'once' }]);
+  if (CM_BUILT_IN(code)) return cmFail('That code is already built in.');
+  if (maxRaw !== '' && !/^[1-9]\d*$/.test(maxRaw)) return cmFail('How many people must be a whole number, or blank for unlimited.');
+  let r;
+  try { r = await ownerCall({ action: 'save', code, days: Number($('cmDays').value), maxUses: maxRaw === '' ? null : Number(maxRaw) }); }
+  catch (e) { return cmFail('Could not reach the code server.'); }
+  if (r.error) return cmFail(r.error);
   $('cmCode').value = '';
-  renderCodeMgr();
+  $('cmMax').value = '';
+  await renderCodeMgr();
   cmGood('Added ' + code + '.');
 };
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
@@ -3009,11 +3087,11 @@ $('glassStrength').oninput = e => {
 })();
 // Appearance: Default, or a holiday look. Christmas is available from December 1 to December 31 and Halloween from October 1 to October 31
 // (this phone's date). The owner of the app can always use Halloween.
-const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true } }; // month numbers: 9 is October, 11 is December
+const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true }, horse: { month: null, unlockKey: 'cc-look-horse' } }; // month numbers: 9 is October, 11 is December. Horse has no month: it unlocks with a code
 let appOwner = false; // true once the platform says this viewer owns the app
 function isLook(name) { return Object.prototype.hasOwnProperty.call(LOOKS, name); }
-function lookInSeason(name) { return new Date().getMonth() === LOOKS[name].month; }
-function lookAvailable(name) { return lookInSeason(name) || (!!LOOKS[name].ownerAlways && appOwner); }
+function lookInSeason(name) { return LOOKS[name].month !== null && new Date().getMonth() === LOOKS[name].month; }
+function lookAvailable(name) { return lookInSeason(name) || (!!LOOKS[name].ownerAlways && appOwner) || (!!LOOKS[name].unlockKey && saved(LOOKS[name].unlockKey) === '1'); }
 function paintAppearance() {
   const pick = saved('cc-appearance');
   const look = isLook(pick) && lookAvailable(pick) ? pick : 'default';
@@ -3027,6 +3105,7 @@ function paintAppearance() {
   // The small text names the holiday, or says when it is available
   $('xmasNote').textContent = lookInSeason('christmas') ? 'Christmas' : 'Available December 1 to 31';
   $('hallNote').textContent = lookInSeason('halloween') || appOwner ? 'Halloween' : 'Available October 1 to 31';
+  $('horseNote').textContent = lookAvailable('horse') ? 'Unlocked' : 'Enter a code to unlock';
   paintDeluxe();
 }
 // Deluxe in Settings: $9.99 a month for everyone, free for the app's owner. Nothing can be bought yet.
