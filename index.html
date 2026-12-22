@@ -3334,7 +3334,9 @@ $('auGuest').onclick = () => { $('guestConfirm').hidden = false; };
 $('guestNo').onclick = () => { $('guestConfirm').hidden = true; };
 $('guestYes').onclick = () => { $('guestConfirm').hidden = true; enterApp(GUEST); };
 purgeDeleted();
-if (currentAccount() || saved(AU_SESSION) === GUEST) enterApp(saved(AU_SESSION)); else showAuth();
+if (currentAccount() || saved(AU_SESSION) === GUEST) enterApp(saved(AU_SESSION));
+// No one is signed in: open on Home. Sign in later from the menu (Accounts).
+else { $('auth').hidden = true; $('home').hidden = false; renderRecent(); }
 $('sTitle').onclick = () => { if (curProject) openPMenu(curProject); };
 
 // Picking media
