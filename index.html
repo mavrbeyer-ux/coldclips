@@ -90,7 +90,7 @@ button:disabled{opacity:.35;cursor:default}
 #home .dx-btns{display:flex;gap:8px;margin-top:12px}
 #home .dx-btns button{flex:1;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:600}
 #home .dx-btns button.dx-go{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
-#home .code-box{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:21;margin:0}
+#home .code-box{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:21;margin:0}
 #home .code-box .fr-input{display:block;width:100%;margin-top:10px}
 #dxGroup .dx-p{margin:0;padding:0 16px 12px;color:var(--muted);font-size:14px;line-height:1.4}
 #dxGroup .dx-free{padding:0 16px 16px;font-weight:600}
@@ -387,9 +387,9 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .pr-actions .fr-btn:disabled{opacity:.5}
 /* Profile screen (TikTok style): top bar, round avatar, name, stats, edit button, bio. Edit form below. */
 #pvView,#prEdit{padding:0 16px 28px;box-sizing:border-box;text-align:center}
-.tk-top{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:52px}
+.tk-top{display:grid;grid-template-columns:88px 1fr 88px;align-items:center;height:52px}
 .tk-slot{display:flex;align-items:center;min-width:0}
-.tk-end{justify-content:flex-end}
+.tk-end{justify-content:flex-end;gap:2px}
 .tk-ico{width:40px;height:40px;padding:0;border:none;background:none;color:var(--text);display:flex;align-items:center;justify-content:center}
 .tk-ico[hidden]{display:none}
 .tk-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -427,11 +427,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 #prEdit .fr-err,#prEdit .fr-ok{text-align:center;margin-top:12px}
 .ios-glass .tk-bubble{background:rgba(255,255,255,calc(var(--gk) * .16));border:1px solid rgba(255,255,255,calc(var(--gk) * .3));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .4))}
 /* Bottom bar on the home and profile pages: Edit (home) and Profile */
-#home,#profile{padding-bottom:120px}
-.hm-bottom{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.92);border-top:1px solid var(--line)}
-.hm-bottom button{height:56px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.hm-bottom button.on{background:#fff;color:#000;border-color:#fff}
-.hm-bottom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#home,#profile{padding-bottom:32px}
 .fr-acts{display:flex;gap:8px;flex:none}
 .fr-acts button{height:34px;padding:0 12px;border-radius:17px;font-size:14px;font-weight:600}
 .fr-acts .pri{background:#fff;color:#000;border-color:#fff}
@@ -544,10 +540,6 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   </div>
   <div class="hm-sec"><h2>Recent projects</h2><span class="hm-count" id="projCount"></span></div>
   <div id="recentList"></div>
-  <nav class="hm-bottom" aria-label="Main">
-    <button type="button" class="on" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-    <button type="button" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Profile</span></button>
-  </nav>
 </section>
 
 <section id="auth" hidden>
@@ -634,11 +626,11 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div id="pvView">
     <div class="tk-top">
       <div class="tk-slot">
-        <button class="tk-ico" id="pvFriends" type="button" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c1-4 4-6 8-6s7 2 8 6M19 8v6M16 11h6"/></svg></button>
-        <button class="tk-ico" id="pvBack" type="button" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <button class="tk-ico" id="pvBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
       </div>
       <span class="tk-handle-top" id="pvHandle"></span>
       <div class="tk-slot tk-end">
+        <button class="tk-ico" id="pvFriends" type="button" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c1-4 4-6 8-6s7 2 8 6M19 8v6M16 11h6"/></svg></button>
         <button class="tk-ico" id="pvMenu" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
@@ -678,10 +670,6 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     </div>
     <input id="prFile" type="file" accept="image/*" hidden>
   </div>
-  <nav class="hm-bottom" aria-label="Main">
-    <button type="button" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-    <button type="button" class="on" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Profile</span></button>
-  </nav>
 </section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flakeShape" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 5.5l2.5-2M9.5 20.5L12 18.5l2.5 2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="snow" aria-hidden="true"></div>
@@ -2527,7 +2515,19 @@ $('dxMore').onclick = () => {
 $('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
 // Passcode: turns on Deluxe on this phone. The code is written in the app's source, so this is a light lock, not a secret.
 const DELUXE_CODE = 'ilikefemboys';
-function codeUnlocked() { return saved('cc-deluxe-code') === '1'; }
+// Timed codes: each gives Deluxe for a set number of days, and each can be redeemed once on this phone.
+const TIMED_CODES = { mint: { days: 1 } };
+function deluxeUntil() { return Number(saved('cc-deluxe-until')) || 0; }
+function codesUsed() { try { return JSON.parse(saved('cc-codes-used')) || []; } catch (e) { return []; } }
+function codeUnlocked() { return saved('cc-deluxe-code') === '1' || Date.now() < deluxeUntil(); }
+// Repaints the Deluxe buttons when a timed code runs out, so they change without a reload.
+let deluxeEndTimer = null;
+function scheduleDeluxeEnd() {
+  clearTimeout(deluxeEndTimer);
+  const left = deluxeUntil() - Date.now();
+  if (left > 0 && left < 2147483647) deluxeEndTimer = setTimeout(paintDeluxe, left + 500);
+}
+scheduleDeluxeEnd();
 $('menuCode').onclick = () => {
   menuDrop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
   $('codeBox').hidden = false;
@@ -2535,20 +2535,33 @@ $('menuCode').onclick = () => {
   $('codeIn').focus();
 };
 $('codeNo').onclick = () => { $('codeBox').hidden = true; $('codeIn').value = ''; };
+function codeFail(text) {
+  $('codeOk').hidden = true;
+  $('codeErr').textContent = text;
+  $('codeErr').hidden = false;
+}
 function tryCode() {
-  if ($('codeIn').value.trim().toLowerCase() !== DELUXE_CODE) {
-    $('codeOk').hidden = true;
-    $('codeErr').textContent = "That code isn't right.";
-    $('codeErr').hidden = false;
-    return;
+  const typed = $('codeIn').value.trim().toLowerCase();
+  let msg;
+  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, typed)) {
+    if (codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
+    const until = Math.max(Date.now(), deluxeUntil()) + TIMED_CODES[typed].days * DAY_MS;
+    keep('cc-deluxe-until', String(until));
+    keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
+    msg = 'Deluxe is on until ' + new Date(until).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.';
+  } else if (typed === DELUXE_CODE) {
+    keep('cc-deluxe-code', '1');
+    msg = 'Deluxe is unlocked on this phone.';
+  } else {
+    return codeFail("That code isn't right.");
   }
-  keep('cc-deluxe-code', '1');
   $('codeIn').value = '';
   $('codeErr').hidden = true;
-  $('codeOk').textContent = 'Deluxe is unlocked on this phone.';
+  $('codeOk').textContent = msg;
   $('codeOk').hidden = false;
   $('deluxeAsk').hidden = true;
   paintDeluxe();
+  scheduleDeluxeEnd();
 }
 $('codeGo').onclick = tryCode;
 $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
@@ -3267,7 +3280,6 @@ function paintView() {
   $('pvAddBio').hidden = !(mine && !bio);
   $('pvEditBtn').hidden = !mine;
   $('pvFriends').hidden = !mine;
-  $('pvBack').hidden = mine;
   $('pvMenu').hidden = !mine;
   $('pvPhotoBtn').disabled = !mine;
   $('pvFriendsN').textContent = friendCount(prKey);
@@ -3381,14 +3393,6 @@ $('menuProfile').onclick = () => {
   if (!k) { note('Sign in to an account to make a profile.'); return; }
   openProfile(k, false, 'home');
 };
-// Bottom bar: Home shows the home page; Profile opens your profile.
-document.querySelectorAll('.hm-bottom button').forEach(b => b.onclick = () => {
-  if (b.dataset.go === 'home') { $('profile').hidden = true; $('home').hidden = false; window.scrollTo(0, 0); return; }
-  if (!$('profile').hidden) return; // already on the profile page; keep anything typed
-  const k = myKey();
-  if (!k) { note('Sign in to an account to see your profile.'); return; }
-  openProfile(k, false, 'home');
-});
 
 $('auGuest').onclick = () => { $('guestConfirm').hidden = false; };
 $('guestNo').onclick = () => { $('guestConfirm').hidden = true; };
