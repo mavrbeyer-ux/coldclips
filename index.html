@@ -385,35 +385,47 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .pr-bio{display:block;width:100%;margin-top:6px;padding:10px 14px;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:16px;resize:none}
 .pr-actions{display:flex;justify-content:flex-end;margin-top:14px}
 .pr-actions .fr-btn:disabled{opacity:.5}
-/* Profile screen: top icons, avatar with a status bubble, name, stats and pill buttons */
-#pvView{padding:8px 16px 24px;box-sizing:border-box}
-.pv-top{display:flex;align-items:center;justify-content:space-between;height:52px}
-.pv-right{display:flex;gap:10px}
-.pv-ico{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--text);display:flex;align-items:center;justify-content:center}
-.pv-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pv-head{display:flex;flex-direction:column;align-items:flex-start;margin-top:22px}
-.pv-avatarWrap{position:relative;width:128px;height:128px;margin-top:44px}
-.pv-ring{width:128px;height:128px;padding:4px;border-radius:50%;box-sizing:border-box;background:conic-gradient(from 200deg,#2f9bff,#5ef2c0,#2f9bff)}
-.pv-avatar{width:100%;height:100%;border-radius:50%;border:4px solid #000;background:var(--surface2);color:#fff;font-size:44px;font-weight:700;overflow:hidden;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
-.pv-avatar img{width:100%;height:100%;object-fit:cover}
-.pv-bubble{position:absolute;left:92px;top:-50px;max-width:190px;margin:0;padding:10px 14px;box-sizing:border-box;border-radius:18px;background:rgba(58,58,62,.96);color:#fff;font-size:15px;font-weight:600;line-height:1.2;text-align:center}
-.pv-bubble[hidden]{display:none}
-.pv-bubble::after{content:'';position:absolute;left:18px;bottom:-6px;width:14px;height:14px;background:inherit;transform:rotate(45deg)}
-.pv-plus{position:absolute;right:-2px;bottom:4px;width:42px;height:42px;padding:0;border-radius:50%;border:none;background:#3ea8ff;color:#fff;font-size:26px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center}
-.pv-plus[hidden]{display:none}
-.pv-name{margin:16px 0 0;max-width:100%;font-size:22px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pv-handle{margin:2px 0 0;color:var(--muted);font-size:15px;font-weight:600}
-.pv-stats{display:flex;gap:28px;margin-top:16px}
-.pv-stats b{display:block;font-size:20px}
-.pv-stats span{display:block;margin-top:2px;color:var(--muted);font-size:14px}
-.pv-pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.pv-pills button{height:40px;padding:0 18px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600}
-.pv-pills button[hidden]{display:none}
-.pv-bio{margin:14px 0 0;color:var(--text);font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
-.pv-bio[hidden]{display:none}
-.ios-glass .pv-bubble{background:rgba(255,255,255,calc(var(--gk) * .16));border:1px solid rgba(255,255,255,calc(var(--gk) * .3));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .4))}
-.ios-glass .pv-ring{background:conic-gradient(from 200deg,rgba(47,155,255,.9),rgba(94,242,192,.9),rgba(47,155,255,.9))}
-.ios-glass .hm-bottom{background:rgba(20,20,26,calc(var(--gk) * .45));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);border-top:1px solid rgba(255,255,255,calc(var(--gk) * .16))}
+/* Profile screen (TikTok style): top bar, round avatar, name, stats, edit button, bio. Edit form below. */
+#pvView,#prEdit{padding:0 16px 28px;box-sizing:border-box;text-align:center}
+.tk-top{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;height:52px}
+.tk-slot{display:flex;align-items:center;min-width:0}
+.tk-end{justify-content:flex-end}
+.tk-ico{width:40px;height:40px;padding:0;border:none;background:none;color:var(--text);display:flex;align-items:center;justify-content:center}
+.tk-ico[hidden]{display:none}
+.tk-ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tk-handle-top{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tk-title{font-size:17px;font-weight:700}
+.tk-save{background:none;border:none;color:#3ea8ff;font:inherit;font-size:16px;font-weight:700;padding:8px 0}
+.tk-avatarBox{position:relative;width:104px;height:104px;margin:22px auto 0}
+.tk-avatar{width:104px;height:104px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:#fff;font:inherit;font-size:40px;font-weight:700;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tk-avatar:disabled{opacity:1}
+.tk-avatar img{width:100%;height:100%;object-fit:cover}
+.tk-cam{position:absolute;right:-2px;bottom:0;width:32px;height:32px;border-radius:50%;background:#3ea8ff;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none;box-sizing:border-box;border:3px solid #000}
+.tk-cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+.tk-bubble{position:absolute;left:100px;top:-26px;max-width:150px;margin:0;padding:9px 13px;box-sizing:border-box;border-radius:16px;background:rgba(58,58,62,.96);color:#fff;font-size:14px;font-weight:600;line-height:1.2;text-align:center;z-index:1}
+.tk-bubble[hidden]{display:none}
+.tk-bubble::after{content:'';position:absolute;left:-5px;bottom:12px;width:12px;height:12px;background:inherit;transform:rotate(45deg)}
+.tk-name{margin:14px 0 0;font-size:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-stats{display:flex;justify-content:center;gap:34px;margin-top:14px}
+.tk-stats b{display:block;font-size:18px}
+.tk-stats span{display:block;margin-top:2px;color:var(--muted);font-size:13px}
+.tk-edit{display:block;width:100%;max-width:340px;height:44px;margin:18px auto 0;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:700}
+.tk-edit[hidden]{display:none}
+.tk-bio{margin:14px auto 0;max-width:330px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-bio[hidden]{display:none}
+.tk-link{background:none;border:none;color:#3ea8ff;font:inherit;font-size:15px;font-weight:700;padding:10px 0 0}
+.tk-link[hidden]{display:none}
+.tk-center{display:block;margin:10px auto 0}
+.tk-form{margin-top:14px;text-align:left}
+.tk-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.tk-row span{width:84px;flex:none;color:var(--muted);font-size:15px}
+.tk-input{flex:1;min-width:0;border:none;outline:none;background:none;color:var(--text);font:inherit;font-size:16px;text-align:right;padding:0}
+.tk-input:disabled{opacity:.55}
+.tk-area{align-items:flex-start}
+.tk-area textarea{resize:none;text-align:left;padding-top:2px}
+.tk-note{margin:8px 0 0;font-size:13px;line-height:1.35;color:var(--muted)}
+#prEdit .fr-err,#prEdit .fr-ok{text-align:center;margin-top:12px}
+.ios-glass .tk-bubble{background:rgba(255,255,255,calc(var(--gk) * .16));border:1px solid rgba(255,255,255,calc(var(--gk) * .3));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .4))}
 /* Bottom bar on the home and profile pages: Edit (home) and Profile */
 #home,#profile{padding-bottom:120px}
 .hm-bottom{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.92);border-top:1px solid var(--line)}
@@ -620,52 +632,51 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 </section>
 <section id="profile" hidden>
   <div id="pvView">
-    <div class="pv-top">
-      <button class="pv-ico" id="pvLeft" type="button" aria-label="Edit profile">
-        <svg id="pvIcEdit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>
-        <svg id="pvIcBack" viewBox="0 0 24 24" style="display:none"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
-      </button>
-      <div class="pv-right">
-        <button class="pv-ico" id="pvFriends" type="button" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c1-4 4-6 8-6s7 2 8 6M19 8v6M16 11h6"/></svg></button>
-        <button class="pv-ico" id="pvMenu" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="tk-top">
+      <div class="tk-slot">
+        <button class="tk-ico" id="pvFriends" type="button" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c1-4 4-6 8-6s7 2 8 6M19 8v6M16 11h6"/></svg></button>
+        <button class="tk-ico" id="pvBack" type="button" aria-label="Back" hidden><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      </div>
+      <span class="tk-handle-top" id="pvHandle"></span>
+      <div class="tk-slot tk-end">
+        <button class="tk-ico" id="pvMenu" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
-    <div class="pv-head">
-      <div class="pv-avatarWrap">
-        <p class="pv-bubble" id="pvStatus" hidden></p>
-        <div class="pv-ring"><div class="pv-avatar"><img id="pvImg" alt="" hidden><span id="pvLetter"></span></div></div>
-        <button class="pv-plus" id="pvPlus" type="button" aria-label="Change photo">+</button>
-      </div>
-      <h2 class="pv-name" id="pvName"></h2>
-      <p class="pv-handle" id="pvHandle"></p>
-      <div class="pv-stats">
-        <div><b id="pvFriendsN">0</b><span>Friends</span></div>
-        <div><b id="pvJoined">-</b><span>Joined</span></div>
-      </div>
-      <div class="pv-pills">
-        <button type="button" id="pvBioBtn">+ Add bio</button>
-        <button type="button" id="pvStatusBtn">+ Add status</button>
-      </div>
-      <p class="pv-bio" id="pvBio" hidden></p>
+    <div class="tk-avatarBox">
+      <p class="tk-bubble" id="pvStatus" hidden></p>
+      <button class="tk-avatar" id="pvPhotoBtn" type="button" aria-label="Change photo"><img id="pvImg" alt="" hidden><span id="pvLetter"></span></button>
+      <span class="tk-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
     </div>
+    <h2 class="tk-name" id="pvName"></h2>
+    <div class="tk-stats">
+      <div><b id="pvFriendsN">0</b><span>Friends</span></div>
+      <div><b id="pvJoined">-</b><span>Joined</span></div>
+    </div>
+    <button class="tk-edit" id="pvEditBtn" type="button">Edit profile</button>
+    <p class="tk-bio" id="pvBio" hidden></p>
+    <button class="tk-link" id="pvAddBio" type="button" hidden>+ Add bio</button>
   </div>
   <div id="prEdit" hidden>
-    <div class="st-head"><button class="sq" id="prBack" aria-label="Back to profile">&#8249;</button><span class="st-h">Edit profile</span></div>
-    <div class="st-group">
-      <div class="st-card pr-card">
-        <div class="pr-top">
-          <button class="pr-photo" id="prPhotoBtn" type="button" aria-label="Choose a profile photo"><img id="prPhotoImg" alt="" hidden><span id="prInitial"></span></button>
-          <div class="pr-id"><b id="prUser"></b><small id="prJoined"></small></div>
-        </div>
-        <label class="pr-field">Display name<input id="prName" class="fr-input" maxlength="30" autocomplete="off"></label>
-        <label class="pr-field">Status (shows in the bubble)<input id="prStatus" class="fr-input" maxlength="40" autocomplete="off"></label>
-        <label class="pr-field">Bio<textarea id="prBio" class="pr-bio" maxlength="160" rows="3"></textarea></label>
-        <p class="fr-err" id="prErr" hidden></p>
-        <p class="fr-ok" id="prOk" hidden></p>
-        <div class="pr-actions"><button class="fr-btn" id="prSave" type="button">Save profile</button></div>
-        <input id="prFile" type="file" accept="image/*" hidden>
-      </div>
+    <div class="tk-top">
+      <div class="tk-slot"><button class="tk-ico" id="prBack" type="button" aria-label="Back to profile"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></div>
+      <span class="tk-title">Edit profile</span>
+      <div class="tk-slot tk-end"><button class="tk-save" id="prSave" type="button">Save</button></div>
     </div>
+    <div class="tk-avatarBox">
+      <button class="tk-avatar" id="prPhotoBtn" type="button" aria-label="Choose a profile photo"><img id="prPhotoImg" alt="" hidden><span id="prInitial"></span></button>
+      <span class="tk-cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+    </div>
+    <button class="tk-link tk-center" id="prPhotoChange" type="button">Change photo</button>
+    <div class="tk-form">
+      <label class="tk-row"><span>Name</span><input id="prName" class="tk-input" maxlength="30" autocomplete="off"></label>
+      <label class="tk-row"><span>Username</span><input id="prUsername" class="tk-input" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="tk-note" id="prUserNote"></p>
+      <label class="tk-row"><span>Status</span><input id="prStatus" class="tk-input" maxlength="40" autocomplete="off"></label>
+      <label class="tk-row tk-area"><span>Bio</span><textarea id="prBio" class="tk-input" maxlength="160" rows="3"></textarea></label>
+      <p class="fr-err" id="prErr" hidden></p>
+      <p class="fr-ok" id="prOk" hidden></p>
+    </div>
+    <input id="prFile" type="file" accept="image/*" hidden>
   </div>
   <nav class="hm-bottom" aria-label="Main">
     <button type="button" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
@@ -3206,7 +3217,8 @@ $('frForm').onsubmit = e => {
 $('frBack').onclick = () => { $('friends').hidden = true; $('home').hidden = false; };
 $('menuFriends').onclick = () => { menuDrop.hidden = true; $('home').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
 
-// Profile screen: your name, status bubble, photo, bio and friend count. The pencil opens the edit form.
+// Profile screen (TikTok style): photo, name, status, bio, friends, and a username that changes once every 30 days.
+const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/; // DAY_MS is defined above
 let prKey = null, prViewOnly = false, prPhoto = null, prLetter = '', prFrom = 'home', prEditing = false;
 function setProfMsg(err, ok) {
   $('prErr').textContent = err || ''; $('prErr').hidden = !err;
@@ -3217,6 +3229,10 @@ function showProfEdit(on) {
   $('pvView').hidden = on;
   $('prEdit').hidden = !on;
 }
+function accountOf(k) { return accountsList().find(x => x.name.toLowerCase() === k) || null; }
+function unameLockedUntil(a) { return a.unameAt ? a.unameAt + UNAME_WAIT : 0; }
+function unameLocked(a) { return unameLockedUntil(a) > Date.now(); }
+function shortDate(t) { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
 function paintPhoto() {
   for (const [img, letter] of [['prPhotoImg', 'prInitial'], ['pvImg', 'pvLetter']]) {
     $(img).hidden = !prPhoto;
@@ -3226,54 +3242,97 @@ function paintPhoto() {
 }
 function friendCount(k) { const m = socialAll()[k]; return m ? m.friends.length : 0; }
 function fillForm(a) {
-  $('prUser').textContent = a.name;
-  $('prJoined').textContent = a.made ? 'Joined ' + new Date(a.made).toLocaleDateString() : 'Join date not recorded';
-  $('prName').value = a.display || ''; $('prStatus').value = a.status || ''; $('prBio').value = a.bio || '';
+  $('prName').value = a.display || '';
+  $('prUsername').value = a.name;
+  $('prStatus').value = a.status || '';
+  $('prBio').value = a.bio || '';
+  const locked = unameLocked(a);
+  $('prUsername').disabled = locked;
+  $('prUserNote').textContent = locked
+    ? 'You can change your username again on ' + shortDate(unameLockedUntil(a)) + '.'
+    : a.unameAt
+      ? 'You can change your username once every 30 days.'
+      : 'You can change your username now. After that, it can change once every 30 days.';
+  prLetter = a.name.charAt(0).toUpperCase();
+  paintPhoto();
 }
 function paintView() {
-  const a = accountsList().find(x => x.name.toLowerCase() === prKey);
+  const a = accountOf(prKey);
   if (!a) return;
   const mine = !prViewOnly, st = a.status || '', bio = a.bio || '';
-  $('pvName').textContent = a.display || a.name;
   $('pvHandle').textContent = '@' + a.name;
+  $('pvName').textContent = a.display || a.name;
   $('pvStatus').textContent = st; $('pvStatus').hidden = !st;
   $('pvBio').textContent = bio; $('pvBio').hidden = !bio;
-  $('pvBioBtn').textContent = bio ? 'Edit bio' : '+ Add bio';
-  $('pvStatusBtn').textContent = st ? 'Edit status' : '+ Add status';
-  $('pvBioBtn').hidden = !mine; $('pvStatusBtn').hidden = !mine;
-  $('pvPlus').hidden = !mine;
+  $('pvAddBio').hidden = !(mine && !bio);
+  $('pvEditBtn').hidden = !mine;
   $('pvFriends').hidden = !mine;
-  $('pvIcEdit').style.display = mine ? '' : 'none'; $('pvIcBack').style.display = mine ? 'none' : '';
-  $('pvLeft').setAttribute('aria-label', mine ? 'Edit profile' : 'Back');
+  $('pvBack').hidden = mine;
+  $('pvMenu').hidden = !mine;
+  $('pvPhotoBtn').disabled = !mine;
   $('pvFriendsN').textContent = friendCount(prKey);
   $('pvJoined').textContent = a.made ? new Date(a.made).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '-';
+  prLetter = a.name.charAt(0).toUpperCase();
   paintPhoto();
 }
 function openProfile(k, viewOnly, from) {
-  const a = accountsList().find(x => x.name.toLowerCase() === k);
+  const a = accountOf(k);
   if (!a) return;
-  prKey = a.name.toLowerCase(); prViewOnly = !!viewOnly; prPhoto = a.photo || null;
-  prLetter = a.name.charAt(0).toUpperCase(); prFrom = from || 'home';
+  prKey = a.name.toLowerCase(); prViewOnly = !!viewOnly; prPhoto = a.photo || null; prFrom = from || 'home';
   $('home').hidden = true; $('friends').hidden = true; $('accounts').hidden = true; $('settings').hidden = true;
   $('profile').hidden = false;
-  fillForm(a); setProfMsg('', '');
+  setProfMsg('', '');
   showProfEdit(false);
   paintView();
   window.scrollTo(0, 0);
 }
 function openEdit(focusId) {
   if (prViewOnly) return;
-  const a = accountsList().find(x => x.name.toLowerCase() === prKey);
+  const a = accountOf(prKey);
   if (!a) return;
+  prPhoto = a.photo || null;
   fillForm(a); setProfMsg('', '');
   showProfEdit(true);
   if (focusId) $(focusId).focus();
 }
+// Changing the username on this phone: moves the account's friend records and the signed-in session to the new name.
+function renameOnPhone(from, to) {
+  const o = from.toLowerCase(), n = to.toLowerCase();
+  frUpdate(d => {
+    const swap = v => v === o ? n : v;
+    if (d[o]) { d[n] = d[o]; delete d[o]; }
+    for (const k of Object.keys(d)) {
+      for (const list of ['friends', 'in', 'out']) {
+        if (Array.isArray(d[k][list])) d[k][list] = d[k][list].map(swap);
+      }
+    }
+  });
+  if (saved(AU_SESSION) && saved(AU_SESSION).toLowerCase() === o) keep(AU_SESSION, to);
+}
 function saveProfile() {
-  const name = $('prName').value.trim().slice(0, 30), status = $('prStatus').value.trim().slice(0, 40), bio = $('prBio').value.trim().slice(0, 160);
-  const next = accountsList().map(x => x.name.toLowerCase() === prKey ? { ...x, display: name, status, bio, photo: prPhoto } : x);
+  const a = accountOf(prKey);
+  if (!a) return false;
+  const display = $('prName').value.trim().slice(0, 30);
+  const status = $('prStatus').value.trim().slice(0, 40);
+  const bio = $('prBio').value.trim().slice(0, 160);
+  const want = $('prUsername').value.trim();
+  const oldName = a.name;
+  const changing = !unameLocked(a) && want !== oldName;
+  if (changing) {
+    if (!UNAME_RE.test(want)) { setProfMsg('Usernames use 3 to 24 letters, numbers, periods or underscores.', ''); return false; }
+    const wl = want.toLowerCase();
+    if (accountsList().some(x => x.name.toLowerCase() === wl && x.name.toLowerCase() !== oldName.toLowerCase())) {
+      setProfMsg('That username is taken.', ''); return false;
+    }
+  }
+  const now = Date.now();
+  const next = accountsList().map(x => x.name.toLowerCase() === prKey
+    ? { ...x, name: changing ? want : x.name, unameAt: changing ? now : x.unameAt, display, status, bio, photo: prPhoto }
+    : x);
   try { saveAccounts(next); }
   catch (e) { setProfMsg('Could not save your profile on this phone. Try a smaller photo.', ''); return false; }
+  if (changing) { renameOnPhone(oldName, want); prKey = want.toLowerCase(); }
+  setProfMsg('', '');
   return true;
 }
 function savePhotoOnly() {
@@ -3286,15 +3345,16 @@ function goBackFromProfile() {
   else $('home').hidden = false;
   window.scrollTo(0, 0);
 }
-$('pvLeft').onclick = () => { if (prViewOnly) goBackFromProfile(); else openEdit(null); };
-$('pvPlus').onclick = () => { if (!prViewOnly) $('prFile').click(); };
-$('pvBioBtn').onclick = () => openEdit('prBio');
-$('pvStatusBtn').onclick = () => openEdit('prStatus');
+$('pvBack').onclick = goBackFromProfile;
+$('pvEditBtn').onclick = () => openEdit(null);
+$('pvAddBio').onclick = () => openEdit('prBio');
+$('pvPhotoBtn').onclick = () => { if (!prViewOnly) $('prFile').click(); };
 $('pvFriends').onclick = () => { $('profile').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
 $('pvMenu').onclick = () => { $('profile').hidden = true; paintAppearance(); $('settings').hidden = false; window.scrollTo(0, 0); };
 $('prBack').onclick = () => { showProfEdit(false); setProfMsg('', ''); paintView(); };
 $('prSave').onclick = () => { if (saveProfile()) { showProfEdit(false); paintView(); } };
-$('prPhotoBtn').onclick = () => { if (!prViewOnly) $('prFile').click(); };
+$('prPhotoBtn').onclick = () => $('prFile').click();
+$('prPhotoChange').onclick = () => $('prFile').click();
 $('prFile').onchange = () => {
   const f = $('prFile').files[0];
   $('prFile').value = '';
@@ -3309,7 +3369,7 @@ $('prFile').onchange = () => {
     prPhoto = cv.toDataURL('image/jpeg', 0.8);
     URL.revokeObjectURL(url);
     paintPhoto();
-    if (prEditing) setProfMsg('', 'Photo chosen. Tap Save profile to keep it.');
+    if (prEditing) setProfMsg('', 'Photo chosen. Tap Save to keep it.');
     else savePhotoOnly();
   };
   img.onerror = () => { URL.revokeObjectURL(url); if (prEditing) setProfMsg('That picture could not be opened.', ''); else note('That picture could not be opened.'); };
