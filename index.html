@@ -90,6 +90,9 @@ button:disabled{opacity:.35;cursor:default}
 #home .dx-btns{display:flex;gap:8px;margin-top:12px}
 #home .dx-btns button{flex:1;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:600}
 #home .dx-btns button.dx-go{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+#home .code-btn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;height:40px;padding:0 16px;border-radius:20px;border:1px solid #333;background:#000;color:#fff;font:inherit;font-size:14px;font-weight:600}
+#home .code-box{position:fixed;left:16px;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:21;margin:0}
+#home .code-box .fr-input{display:block;width:100%;margin-top:10px}
 #dxGroup .dx-p{margin:0;padding:0 16px 12px;color:var(--muted);font-size:14px;line-height:1.4}
 #dxGroup .dx-free{padding:0 16px 16px;font-weight:600}
 #dxGroup .dx-buy{padding:0 16px 16px}
@@ -472,6 +475,14 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <b>Want to buy Deluxe?</b>
     <small id="dxText">Deluxe is an AI that makes edits for you, plus extra features. It's $9.99 a month.</small>
     <div class="dx-btns"><button class="dx-go" id="dxMore">Tell me more</button><button id="dxLater">Not now</button></div>
+  </div>
+  <button class="code-btn" id="codeBtn" type="button">Enter code</button>
+  <div class="dx-ask code-box" id="codeBox" hidden>
+    <b>Enter a code</b>
+    <input id="codeIn" class="fr-input" type="text" placeholder="Code" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="fr-err" id="codeErr" hidden></p>
+    <p class="fr-ok" id="codeOk" hidden></p>
+    <div class="dx-btns"><button class="dx-go" id="codeGo" type="button">Unlock</button><button id="codeNo" type="button">Close</button></div>
   </div>
   <div class="hm-sec"><h2>Recent projects</h2><span class="hm-count" id="projCount"></span></div>
   <div id="recentList"></div>
@@ -2389,8 +2400,34 @@ $('dxMore').onclick = () => {
   rememberDeluxeAsk();
 };
 $('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
-// Who has Deluxe. Right now that is the app's owner, free. Paid Deluxe subscribers will count here once billing exists.
-function hasDeluxe() { return appOwner; }
+// Passcode: turns on Deluxe on this phone. The code is written in the app's source, so this is a light lock, not a secret.
+const DELUXE_CODE = 'ilikefemboys';
+function codeUnlocked() { return saved('cc-deluxe-code') === '1'; }
+$('codeBtn').onclick = () => {
+  $('codeBox').hidden = !$('codeBox').hidden;
+  $('codeErr').hidden = true; $('codeOk').hidden = true;
+  if (!$('codeBox').hidden) $('codeIn').focus();
+};
+$('codeNo').onclick = () => { $('codeBox').hidden = true; $('codeIn').value = ''; };
+function tryCode() {
+  if ($('codeIn').value.trim().toLowerCase() !== DELUXE_CODE) {
+    $('codeOk').hidden = true;
+    $('codeErr').textContent = "That code isn't right.";
+    $('codeErr').hidden = false;
+    return;
+  }
+  keep('cc-deluxe-code', '1');
+  $('codeIn').value = '';
+  $('codeErr').hidden = true;
+  $('codeOk').textContent = 'Deluxe is unlocked on this phone.';
+  $('codeOk').hidden = false;
+  $('deluxeAsk').hidden = true;
+  paintDeluxe();
+}
+$('codeGo').onclick = tryCode;
+$('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode(); });
+// Who has Deluxe: the app's owner, or anyone who entered the passcode on this phone. Paid subscribers will count here once billing exists.
+function hasDeluxe() { return appOwner || codeUnlocked(); }
 
 // AI edits (Deluxe only). The AI reads the timeline as numbers and replies with edits this app can make.
 // Nothing changes until Apply. Undo brings back the timeline from before the last Apply.
