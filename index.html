@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ColdClips</title>
+<meta name="claude:search" content="ColdClips: a black and white browser video editor with a home screen, project names, and a studio for trimming, splitting, speed, color, and export.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--surface:#0b0b0d;--surface2:#16161a;--line:rgba(255,255,255,.16);--text:#fff;--muted:#8d8d96;--pri:#fff;--pri-ink:#000}
+/* Holiday appearance (Settings > Appearance): ice blue with snow. Only used from December 1 to December 31 */
+:root[data-theme="christmas"]{--bg:#0a3159;--surface:#0f3d6b;--surface2:#185084;--line:rgba(200,236,255,.3);--muted:#c2e4ff;--pri:#a8e6ff;--pri-ink:#05263f}
+:root[data-theme="christmas"] body{background:linear-gradient(180deg,#14487a 0%,#0a3159 45%,#06213d 100%)}
+/* Halloween appearance (Settings > Appearance): black and orange. Available October 1 to 31, and always for the app's owner */
+:root[data-theme="halloween"]{--bg:#120a05;--surface:#1d120a;--surface2:#2b1b0f;--line:rgba(255,150,60,.24);--text:#fff3e6;--muted:#dcae84;--pri:#ff7a18;--pri-ink:#120a05}
+:root[data-theme="halloween"] body{background:linear-gradient(180deg,#2c1307 0%,#120a05 50%,#060302 100%)}
+/* Halloween look: bats fly across the background and a skeleton waves from the corner. Behind the app and never takes a tap */
+#spooky{display:none;position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+:root[data-theme="halloween"] #spooky{display:block}
+:root[data-theme="halloween"] #settings{background:transparent}
+#spooky .bat{position:absolute;left:0;top:var(--y);width:var(--s);animation:batFly var(--d) linear var(--dl) infinite}
+#spooky .bat.l{animation-name:batFlyL}
+#spooky .bat svg{display:block;width:100%;height:auto;fill:#1c0e05;stroke:#ff7a18;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;animation:batBob 2.6s ease-in-out infinite alternate}
+#spooky .bat .b{fill:none;stroke-width:1.1}
+#spooky .bat .e{fill:#ff7a18;stroke:none}
+#spooky .bat .wl,#spooky .bat .wr{transform-origin:50px 30px;animation:batFlap .42s ease-in-out infinite alternate}
+#spooky .skel{position:absolute;right:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);width:124px}
+#spooky .skel::after{content:"";position:absolute;left:12%;right:12%;bottom:-3px;height:9px;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
+#spooky .skel .ob{fill:none;stroke:#6e6657;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#spooky .skel .bb{fill:none;stroke:url(#bone);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+#spooky .skel .hl{fill:none;stroke:#fffdf5;stroke-opacity:.6;stroke-width:.9;stroke-linecap:round;transform:translate(-.8px,0)}
+#spooky .skel .ro{fill:none;stroke:#6e6657;stroke-width:3;stroke-linecap:round}
+#spooky .skel .rb{fill:none;stroke:url(#bone);stroke-width:1.7;stroke-linecap:round}
+#spooky .skel .fg{fill:none;stroke:#e5ddc8;stroke-width:1.6;stroke-linecap:round}
+#spooky .skel .kn{fill:url(#bone);stroke:#6e6657;stroke-width:.9}
+#spooky .skel .pv,#spooky .skel .skl{fill:url(#bone);stroke:#6e6657;stroke-width:1.1;stroke-linejoin:round}
+#spooky .skel .tb{fill:url(#bone);stroke:#6e6657;stroke-width:.9}
+#spooky .skel .tl{fill:none;stroke:#6e6657;stroke-width:.7}
+#spooky .skel .so{fill:#1c140c}
+#spooky .skel svg{display:block;width:100%;height:auto;transform-origin:50% 100%;animation:skelSway 3.6s ease-in-out infinite alternate}
+#spooky .skel .arm{transform-origin:80px 48px;animation:skelWave 1.4s ease-in-out infinite alternate}
+#spooky .grave{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 0px);width:84px}
+#spooky .grave svg{display:block;width:100%;height:auto}
+@keyframes batFly{from{transform:translate3d(-12vw,0,0)}to{transform:translate3d(112vw,0,0)}}
+@keyframes batFlyL{from{transform:translate3d(112vw,0,0)}to{transform:translate3d(-12vw,0,0)}}
+@keyframes batBob{from{transform:translate3d(0,-8px,0)}to{transform:translate3d(0,8px,0)}}
+@keyframes batFlap{from{transform:scaleX(1)}to{transform:scaleX(.28)}}
+@keyframes skelSway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+@keyframes skelWave{from{transform:rotate(-14deg)}to{transform:rotate(12deg)}}
+@media (prefers-reduced-motion: reduce){#spooky .bat{display:none}#spooky *{animation:none!important}}
+/* Falling snow: drawn over the app but never takes a tap */
+#snow{display:none;position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
+:root[data-theme="christmas"] #snow{display:block}
+#snow .flake{position:absolute;top:0;color:#fff;opacity:var(--o);animation:snowFall var(--d) linear var(--dl) infinite;will-change:transform}
+#snow .flake svg{display:block;animation:snowSway 3.2s ease-in-out infinite alternate}
+@keyframes snowFall{from{transform:translate3d(0,-6vh,0)}to{transform:translate3d(var(--sx),108vh,0)}}
+@keyframes snowSway{from{transform:translateX(-7px) rotate(-14deg)}to{transform:translateX(7px) rotate(14deg)}}
+@media (prefers-reduced-motion: reduce){#snow{display:none!important}}
+*{box-sizing:border-box;box-shadow:none!important;text-shadow:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Fredoka','Trebuchet MS',system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input{font-family:inherit;color:var(--text)}
+button{border-radius:6px;border:1px solid var(--line);background:var(--surface2);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+/* Home screen: professional layout in ColdClips' black and white (studio styles are separate) */
+.sub{margin:0;color:var(--muted);font-size:14px}
+#home{height:100dvh;overflow:auto;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+#home .brand{display:flex;align-items:center;gap:14px;font-weight:700;font-size:26px;letter-spacing:.2px}
+#home .hm-logo{height:60px;width:auto;flex:none;display:block}
+#home .greet{margin:34px 0 8px;font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+#home .sub{margin:0 0 26px;font-size:14px;color:var(--muted)}
+#home .hm-hero{width:100%;display:flex;align-items:center;gap:16px;padding:16px 18px 16px 16px;border:none;border-radius:20px;background:var(--pri);color:var(--pri-ink);text-align:left}
+#home .hm-hero:active{opacity:.85}
+#home .hm-ico{flex:none;width:56px;height:56px;border-radius:14px;background:#000;display:grid;place-items:center}
+#home .hm-ico svg{width:24px;height:24px}
+#home .hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#home .hm-t b{font-size:18px;font-weight:700}
+#home .hm-t small{font-size:13px;color:#55555e}
+#home .hm-go{flex:none;width:34px;height:34px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;font-size:20px;line-height:1;padding-bottom:2px}
+#home .hm-sec{display:flex;align-items:center;justify-content:space-between;margin:36px 2px 12px}
+#home .hm-sec h2{margin:0;font-size:13px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+#home .hm-count{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+#home .hm-list{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface)}
+#home .dx-ask{margin:14px 0 22px;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+#home .dx-ask b{display:block;font-size:17px}
+#home .dx-ask small{display:block;margin-top:4px;color:var(--muted);font-size:13px;line-height:1.4}
+#home .dx-btns{display:flex;gap:8px;margin-top:12px}
+#home .dx-btns button{flex:1;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;font-weight:600}
+#home .dx-btns button.dx-go{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+#dxGroup .dx-p{margin:0;padding:0 16px 12px;color:var(--muted);font-size:14px;line-height:1.4}
+#dxGroup .dx-free{padding:0 16px 16px;font-weight:600}
+#dxGroup .dx-buy{padding:0 16px 16px}
+#dxGroup .dx-buy button{width:100%;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font:inherit;font-weight:600}
+#dxGroup .dx-buy small{display:block;margin-top:8px;color:var(--muted);font-size:13px;line-height:1.4}
+.aiSq svg{width:22px;height:22px;display:block}
+.aiSheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.aiSheet[hidden]{display:none}
+.aiBack{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.aiPanel{position:relative;width:100%;max-width:520px;max-height:82vh;overflow:auto;box-sizing:border-box;background:var(--surface);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.aiHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.aiTitle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.aiTitle svg{width:22px;height:22px;display:block}
+.aiInput{width:100%;box-sizing:border-box;min-height:84px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:16px;resize:none;outline:none}
+.aiRow{display:flex;gap:8px;margin-top:10px}
+.aiGo{flex:1;height:44px;border-radius:14px;border:none;background:var(--pri);color:var(--pri-ink);font:inherit;font-weight:700}
+.aiGo:disabled{opacity:.5}
+.aiCancel{flex:1;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-weight:600}
+.aiReply{margin:12px 0 0;font-size:15px;line-height:1.4;color:var(--text)}
+.aiList{margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.6;color:var(--muted)}
+#home .hm-row{width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border:none;border-radius:0;border-top:1px solid var(--line);background:none;text-align:left}
+#home .hm-row:first-child{border-top:none}
+#home .hm-row:active{background:var(--surface2)}
+#home .hm-thumb{flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#25252d 0%,#0b0b0d 100%);border:1px solid var(--line)}
+#home .hm-thumb svg{width:16px;height:16px;opacity:.7}
+#home .hm-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#home .hm-meta b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#home .hm-meta small{font-size:12px;color:var(--muted)}
+#home .hm-chev{flex:none;font-size:22px;color:var(--muted);line-height:1}
+#home .hm-empty{padding:28px 18px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5;border:1px dashed var(--line);border-radius:20px}
+#studio{position:fixed;inset:0;display:flex;flex-direction:column;background:#000;height:100dvh}
+.top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px}
+.sq{width:40px;height:40px;padding:0;font-size:15px;font-weight:600;flex:none}
+.title{flex:1;min-width:0;height:40px;background:none;border:none;font-size:16px;font-weight:600;color:var(--muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pri{background:var(--pri);color:var(--pri-ink);width:auto;min-width:72px;padding:0 14px}
+#stage{position:relative;flex:1;min-height:0;margin:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+#empty{text-align:center;color:var(--muted);padding:20px}
+#empty b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+#vid,#vid2,#pimg{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto}
+#vid.off,#vid2.off{visibility:hidden}
+.transport{display:flex;align-items:center;gap:8px;padding:8px 14px}
+#time{flex:1;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.round{width:52px;height:52px;padding:0;background:var(--pri);color:var(--pri-ink);font-weight:700}
+.chip{height:40px;padding:0 12px;font-weight:600;font-size:13px}
+.chip.on{background:#fff;color:#000}
+#tl{position:relative;margin:4px 14px 0;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;touch-action:none;user-select:none}
+#cards{display:flex;gap:0;height:76px;align-items:stretch}
+.card{position:relative;box-sizing:border-box;min-width:0;padding:0;border-radius:6px;background:var(--surface2);outline:1px solid var(--line);outline-offset:-1px;font-size:12px;display:flex;align-items:flex-end;overflow:hidden;white-space:nowrap}
+.card.on{outline-color:var(--pri)}
+.card.sel{outline-color:#000!important;box-shadow:0 0 0 2px #000,0 0 0 3px #fff!important}
+.strip{position:absolute;inset:0;overflow:hidden;border-radius:5px}
+.strip i{position:absolute;top:0;bottom:0;background-size:cover;background-position:center}
+.strip::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.75))}
+.cardLabel{position:relative;z-index:1;min-width:0;padding:6px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addSq{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);color:#fff}
+.addSq svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#head{position:absolute;top:10px;bottom:10px;left:10px;width:2px;background:#fff;pointer-events:none;z-index:2;will-change:transform}
+#head::after{content:"";position:absolute;top:-6px;left:-5px;width:12px;height:12px;border-radius:50%;background:#fff}
+#note{min-height:20px;padding:6px 16px;color:var(--muted);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px}
+.tabs button{height:40px;font-weight:600}
+.tabs button.on{background:#fff;color:#000}
+.panel{padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:grid;gap:10px;max-height:34dvh;overflow:auto}
+.row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sl{position:relative;height:34px;display:flex;align-items:center;touch-action:none;cursor:pointer}
+.sl::before{content:"";position:absolute;left:0;right:0;height:6px;border-radius:3px;background:var(--surface2)}
+.sl i{position:absolute;top:50%;left:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:4px;background:#fff;pointer-events:none}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid3 button{height:52px;font-weight:600}
+.head-line{display:flex;gap:8px;align-items:center}
+.head-line b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-card{width:100%;max-width:440px;background:var(--surface);border-top:1px solid var(--line);padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:grid;gap:8px}
+.sheet-card h4{margin:0 4px 6px;font-size:17px}
+.opt{width:100%;padding:14px;text-align:left;font-weight:600;background:var(--surface2)}
+.opt small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.cancel{width:100%;padding:14px;background:none;font-weight:600}
+.row .sl{flex:1}
+.ovAdd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:132px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;font-weight:600;font-size:16px;cursor:pointer}
+.ovBox{display:grid;place-items:center;width:60px;height:60px;border:2px solid #fff;border-radius:6px}
+#ovWrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40%;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.5);background:#000;z-index:1;touch-action:none}
+#ovWrap img,#ovWrap video{display:block;width:100%;height:auto}
+/* Text titles: a frame the size of the output picture; each title sits at its share of that frame */
+#txtFrame{position:absolute;z-index:5;pointer-events:none}
+.txtItem{position:absolute;transform:translate(-50%,-50%);white-space:pre;font-family:Fredoka,Arial,sans-serif;font-weight:700;line-height:1.15;color:#fff;padding:.06em .2em;border:1px dashed transparent;border-radius:6px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.txtItem.on{border-color:rgba(255,255,255,.8)}
+#p-text{z-index:6}
+#txtInput{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:16px;padding:0 12px;box-sizing:border-box}
+#txtDelete{height:28px;padding:0 12px;font-weight:600;font-size:12px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--text)}
+#txtDone{margin-left:auto}
+.cropRow{display:flex;gap:6px}
+.cropRow .chip{flex:1;padding:0;height:34px;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button[hidden]{display:none!important}
+#clipActs button{flex:1 1 0;min-width:0}
+.volBar{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 14px 0 6px}
+.volBar .sl{flex:1;min-width:0}
+#volVal{font-size:14px;font-weight:700;min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+/* Overlay controls float over the clip preview, so the clip stays visible */
+/* Overlay block on the timeline: drag to move, drag the right edge to change its length */
+#ovRow{position:relative;overflow:hidden;flex:1;min-width:0;height:32px;padding:0 10px}
+#ovBlock{position:absolute;top:0;bottom:0;left:0;width:60px;background:var(--surface2);border:1px solid #fff;border-radius:6px;display:flex;align-items:center;padding:0 22px 0 8px;box-sizing:border-box;font-size:12px;overflow:hidden;cursor:grab;touch-action:none}
+#ovLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#ovHandle{position:absolute;right:0;top:0;bottom:0;width:18px;cursor:ew-resize;background:rgba(255,255,255,.2);border-left:1px solid #fff}
+#shakeRow{position:relative;overflow:hidden;flex:1;min-width:0;height:32px}
+#shakeBlock{position:absolute;top:0;bottom:0;left:0;width:60px;background:var(--surface2);border:1px solid #fff;border-radius:6px;display:flex;align-items:center;padding:0 22px 0 8px;box-sizing:border-box;font-size:11px;font-weight:700;letter-spacing:.4px;overflow:hidden;white-space:nowrap;cursor:grab;touch-action:none}
+#shakeHandle{position:absolute;right:0;top:0;bottom:0;width:18px;cursor:ew-resize;background:rgba(255,255,255,.2);border-left:1px solid #fff}
+#shakeBlock.out{overflow:visible;padding:0}
+#shakeBlock.out span{position:absolute;top:50%;left:calc(100% + 8px);transform:translateY(-50%);color:var(--text)}
+#shakeBlock.out.left span{left:auto;right:calc(100% + 8px)}
+#fxActs .fxTile{flex:0 0 74px;height:74px!important;min-height:74px!important;padding:6px 0!important;gap:5px}
+#fxActs .fxPic{width:40px;height:40px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+#fxActs .fxTile.on .fxPic{border-color:#fff}
+#fxActs .fxPic svg{width:28px;height:28px}
+#fxActs .fxName{font-size:10px;font-weight:600;white-space:nowrap}
+#fxActs .fx-fadeIn svg{animation:fxFadeIn 2s ease-in-out infinite}
+#fxActs .fx-fadeOut svg{animation:fxFadeOut 2s ease-in-out infinite}
+#fxActs .fx-fadeBoth svg{animation:fxFadeBoth 2.4s ease-in-out infinite}
+#fxActs .fx-zoomIn svg{animation:fxZoomIn 2s ease-in-out infinite}
+#fxActs .fx-zoomOut svg{animation:fxZoomOut 2s ease-in-out infinite}
+#fxActs .fx-shake svg{animation:fxShake .6s linear infinite}
+@keyframes fxFadeIn{0%{opacity:0}70%,100%{opacity:1}}
+@keyframes fxFadeOut{0%{opacity:1}70%,100%{opacity:0}}
+@keyframes fxFadeBoth{0%{opacity:0}30%,70%{opacity:1}100%{opacity:0}}
+@keyframes fxZoomIn{0%{transform:scale(.5)}70%,100%{transform:scale(1)}}
+@keyframes fxZoomOut{0%{transform:scale(1)}70%,100%{transform:scale(.5)}}
+@keyframes fxShake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.5px,0) rotate(4deg)}50%{transform:translate(-1.5px,0) rotate(-4deg)}75%{transform:translate(1px,0) rotate(2deg)}100%{transform:translate(0,0) rotate(0)}}
+@media (prefers-reduced-motion: reduce){#fxActs .fxPic svg{animation:none!important}}
+#transActs .fxTile{flex:0 0 74px;height:74px!important;min-height:74px!important;padding:6px 0!important;gap:5px}
+#transActs .fxPic{width:40px;height:40px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
+#transActs .fxTile.on .fxPic{border-color:#fff}
+#transActs .fxPic svg{width:28px;height:28px}
+#transActs .fxName{font-size:10px;font-weight:600;white-space:nowrap}
+#transActs .fx-fadeIn svg{animation:fxFadeIn 2s ease-in-out infinite}
+#transActs .fx-fadeOut svg{animation:fxFadeOut 2s ease-in-out infinite}
+#transActs .fx-fadeBoth svg{animation:fxFadeBoth 2.4s ease-in-out infinite}
+#transActs .fx-zoomIn svg{animation:fxZoomIn 2s ease-in-out infinite}
+#transActs .fx-zoomOut svg{animation:fxZoomOut 2s ease-in-out infinite}
+#transActs .fx-shake svg{animation:fxShake .6s linear infinite}
+@media (prefers-reduced-motion: reduce){#transActs .fxPic svg{animation:none!important}}
+#transActs .tr-fade svg{animation:fxFadeBoth 2.4s ease-in-out infinite}
+#transActs .tr-zoom svg{animation:fxZoomIn 2s ease-in-out infinite}
+#transActs .tr-slide svg{animation:trSlide 2s ease-out infinite}
+#transActs .tr-shake svg{animation:fxShake .6s linear infinite}
+@keyframes trSlide{0%{transform:translateX(12px);opacity:0}50%,100%{transform:translateX(0);opacity:1}}
+/* Cut marker: a white line between two clips with a round button in the middle */
+.seam{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:4}
+.seam i{position:absolute;top:4px;bottom:4px;left:-1px;width:2px;background:#fff}
+.seam button{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--surface);color:#fff;display:grid;place-items:center;pointer-events:auto}
+.seam button.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.seam svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.ovFloat{position:absolute;left:8px;right:8px;top:auto;bottom:8px;z-index:3;padding:8px;gap:6px;background:rgba(0,0,0,.86);border:1px solid var(--line);border-radius:8px}
+.ovFloat .ovAdd{display:flex;height:40px;flex-direction:row;gap:10px;font-size:13px;justify-content:center}
+.ovFloat .ovBox{width:26px;height:26px;border-width:2px;flex:none}
+.ovFloat .ovBox svg{width:14px;height:14px}
+.ovFloat .sl{height:26px}
+.ovFloat .row{margin:0}
+.ovFloat .head-line{gap:6px}
+.ovFloat .head-line b{font-size:12px}
+.ovFloat #ovRemove{height:28px;padding:0 10px;font-size:12px}
+.ovFloat .cropRow .chip{height:28px;font-size:11px}
+#ovActs button{flex:1 1 0}
+#animScreen{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column}
+.animList{padding:8px 14px 24px;display:grid;gap:8px;overflow:auto}
+.animRow{display:flex;align-items:center;justify-content:space-between;width:100%;height:56px;padding:0 16px;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-size:16px;font-weight:600;text-align:left}
+.animRow.on{border-color:#fff}
+.animCheck{width:24px;height:24px;flex:none;display:grid;place-items:center}
+.ovDone{height:28px;padding:0 12px;font-weight:600;background:#fff;color:#000}
+#ovWrap{z-index:4}
+.pick{position:relative;display:block;overflow:hidden;cursor:pointer}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.name-input{width:100%;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;font-size:16px}
+/* CapCut-style layout in ColdClips' own style */
+.top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+#stage{margin:6px 12px;border-radius:8px}
+.transport{padding:6px 12px}
+.round{width:56px;height:56px;font-size:14px}
+#play svg{width:26px;height:26px;fill:currentColor;stroke:none}
+#play{display:grid;place-items:center}
+.tabs button{height:auto!important;padding:8px 0 10px!important;border:none!important;border-radius:0!important;background:none!important;display:flex!important;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);aspect-ratio:auto!important;min-height:56px}
+.tabs button.on{color:#fff;background:var(--surface2)!important}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.timelineWrap{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ruler{display:flex;justify-content:space-between;padding:6px 12px 0 62px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+#tl{margin:0;padding:6px 10px 10px;background:none;border:none;border-radius:0}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rowlab{width:42px;flex:none;font-size:11px;color:var(--muted)}
+#cards{flex:1;min-width:0;height:80px;padding:4px 0;display:flex;gap:0;overflow:hidden;align-items:stretch;position:relative}
+.placeholder{flex:1;height:32px;border:1px dashed var(--line);border-radius:6px;display:flex;align-items:center;padding:0 10px;font-size:12px;color:var(--muted)}
+#head{top:0!important;bottom:0!important;left:0!important}
+.row2{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+/* Bottom toolbar: scrolling row of line icons with labels */
+.tabs{display:flex!important;grid-template-columns:none!important;overflow-x:auto;gap:0!important;padding:0!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 74px;min-height:66px!important;padding:10px 0 12px!important;border:none!important;border-radius:0!important;background:none!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#c9c9cf;font-size:12px;font-weight:600}
+.tabs button.on{color:#fff}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* Remove the adjust panel, the other tool panels, and the toolbar; video row sits at the bottom */
+#studio{display:flex;flex-direction:column}
+#stage{order:1}
+.transport{order:2}
+#note{order:3}
+.timelineWrap{order:4;margin-top:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Remove the adjust panel; videos sit above the toolbar buttons */
+#p-adjust{display:none!important}
+#stage{order:1}
+.transport{order:2}
+.timelineWrap{order:3;margin-top:0}
+#note{order:4}
+#p-speed,#p-clip{order:5}
+.tabs{order:6}
+/* Progress slider under the preview */
+.prog{position:relative;height:44px;margin:0 14px;display:flex;align-items:center;touch-action:none;cursor:pointer;order:2}
+.progTrack{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--surface2)}
+#progFill{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#fff;width:0}
+#progKnob{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:6px;background:#fff;border:2px solid #000;pointer-events:none}
+.selActs{display:flex;gap:6px}
+/* Top-right menu, Settings page and categories (all phones) */
+#home .hm-top{position:relative}
+#home .hm-menu{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-content:center;gap:5px;background:var(--surface2);border:1px solid var(--line)}
+#home .hm-menu i{display:block;width:20px;height:2px;border-radius:2px;background:#fff}
+#home .hm-drop{position:absolute;top:calc(50% + 34px);right:0;z-index:20;min-width:180px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+#home .hm-drop button{display:block;width:100%;padding:12px 14px;border:none;border-radius:10px;background:none;text-align:left;font-size:16px;font-weight:600}
+#home .hm-drop button:active{background:var(--surface2)}
+#settings{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.st-head{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+#setBack{font-size:24px;line-height:1}
+.st-h{font-size:26px;font-weight:700}
+.st-group{margin-bottom:26px}
+.st-group h3{margin:0 2px 10px;font-size:14px;font-weight:600;letter-spacing:0;color:var(--muted)}
+.st-card{border:1px solid var(--line);border-radius:20px;background:var(--surface);overflow:hidden}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--line)}
+.st-card .st-row:first-child{border-top:none}
+.st-choices{display:grid;gap:10px}
+button.st-pick{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--surface2)}
+.st-pick:disabled{opacity:.45;cursor:default}
+.st-pick small{font-size:12px;font-weight:500;color:var(--muted);text-align:right}
+.st-limited{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.8px;margin-left:6px;white-space:nowrap}
+.st-limited i{font-style:normal}
+.st-limited i:nth-child(odd){color:#ff3b3b}
+.st-limited i:nth-child(even){color:#22c55e}
+.st-limited.hw{padding:2px 6px;border-radius:6px;background:#fff1e0;border:1px solid #ff7a18}
+.st-limited.hw i:nth-child(odd){color:#000}
+.st-limited.hw i:nth-child(even){color:#e05a00}
+.st-row small{color:var(--muted);font-size:13px;text-align:right}
+.st-col{flex-direction:column;align-items:stretch;gap:12px}
+.st-line{display:flex;justify-content:space-between;align-items:center}
+.st-toggle{min-width:70px;height:34px;padding:0 14px;border-radius:17px;font-weight:600}
+.st-toggle.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+#glassStrength{width:100%;accent-color:#fff;margin:0}
+/* Accounts page */
+.ac-who{margin:0 4px 10px;color:var(--muted);font-size:14px}
+.ac-btn{display:block;width:100%;height:52px;margin:0;padding:0 16px;border-radius:0;background:none;border:none;border-top:1px solid var(--line);color:#fff;font-size:16px;font-weight:600;text-align:left}
+.ac-btn:first-child{border-top:none}
+.ac-btn.danger{color:#ff3b30}
+.ac-btn:disabled{opacity:.4}
+.ac-del{padding:14px 16px}
+.ac-del p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.ac-del .fr-input{display:block;width:100%;margin-bottom:10px}
+.ac-del .fr-err{padding:0 0 10px}
+.ac-row{display:flex;gap:8px;justify-content:flex-end}
+.ac-pill{height:40px;padding:0 16px;border-radius:20px;background:none;border:1px solid var(--line);color:#fff;font-size:14px;font-weight:600}
+.ac-pill.danger{background:#ff3b30;border-color:#ff3b30}
+/* Friends page */
+#friends,#accounts{position:fixed;inset:0;z-index:30;background:#000;overflow:auto;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.fr-form{display:flex;gap:10px;padding:12px}
+.fr-input{flex:1;min-width:0;height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);font-size:16px;outline:none}
+.fr-input:focus{border-color:#fff}
+.fr-input:disabled{opacity:.5}
+.fr-btn{height:48px;padding:0 20px;border-radius:14px;background:#fff;color:#000;border:none;font-weight:700;font-size:16px}
+.fr-btn:disabled{opacity:.5}
+.fr-err,.fr-ok{margin:0;padding:0 16px 12px;font-size:14px;font-weight:600}
+.fr-err{color:#ff3b30}
+.fr-ok{color:rgba(255,255,255,.8)}
+.fr-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--line)}
+.fr-item:first-child{border-top:none}
+.fr-item > div:first-child{min-width:0}
+.fr-item b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-item small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.fr-acts{display:flex;gap:8px;flex:none}
+.fr-acts button{height:34px;padding:0 12px;border-radius:17px;font-size:14px;font-weight:600}
+.fr-acts .pri{background:#fff;color:#000;border-color:#fff}
+.fr-empty{padding:16px;color:var(--muted);font-size:14px}
+.fr-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fr-tap:active{background:var(--surface2)}
+.fr-tap::after{content:'\203A';color:var(--muted);font-size:22px;line-height:1;margin-left:4px;transition:transform .2s}
+.fr-tap.open::after{transform:rotate(90deg)}
+.fr-drop{padding:0 16px 14px}
+.fr-drop[hidden]{display:none}
+.fr-drop button{display:block;width:100%;height:44px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:#fff;font-size:16px;font-weight:600}
+.fr-drop button:active{background:#fff;color:#000}
+.fr-drop small{display:block;color:var(--muted);font-size:13px;margin-top:8px;text-align:center}
+/* Account: sign-up on first launch, sign-in after that */
+#auth{position:fixed;inset:0;z-index:40;background:#000;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 40px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.au-wrap{max-width:420px;margin:0 auto}
+.au-brand{display:flex;align-items:center;gap:14px;font-weight:700;font-size:26px;margin-bottom:34px}
+.au-logo{height:60px;width:auto;flex:none;display:block}
+.au-title{margin:0 0 8px;font-size:34px;font-weight:700;letter-spacing:-.4px;line-height:1.15}
+.au-sub{margin:0 0 28px;color:var(--muted);font-size:14px;line-height:1.5}
+.au-field{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.au-field span{font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.au-field input{height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:16px;outline:none}
+.au-field input:focus{border-color:#fff}
+.au-err{margin:0 0 8px;color:#ff3b30;font-size:14px;font-weight:600}
+.au-switch{display:block;width:100%;margin-top:18px;padding:12px;background:none;border:none;color:var(--muted);font-size:15px}
+.au-guest{display:block;width:100%;height:52px;margin-top:8px;border-radius:16px;background:none;border:1px solid var(--line);color:#fff;font-size:16px;font-weight:600}
+.au-signin{display:block;width:100%;height:52px;margin-top:8px;border-radius:16px;background:none;border:1px solid var(--line);color:#fff;font-size:16px;font-weight:600}
+.au-confirm{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+.au-box{width:100%;max-width:340px;padding:22px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+.au-box p{margin:0 0 18px;font-size:17px;font-weight:600;line-height:1.4}
+.au-yn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.au-yn button{height:48px;border-radius:14px;font-size:16px;font-weight:700}
+.au-no{background:var(--surface2);color:#fff;border:1px solid var(--line)}
+.au-yes{background:#fff;color:#000;border:none}
+.au-go{width:100%;height:54px;border-radius:16px;background:#fff;color:#000;border:none;font-size:17px;font-weight:700;margin-top:8px}
+.au-go:disabled{opacity:.5}
+/* iPhone only: Liquid Glass look. Other phones keep the styles above. */
+:root{--gb:22px;--gk:1}
+.ios-glass body{background:radial-gradient(120% 70% at 0% 0%,#3a3a48 0%,transparent 55%),radial-gradient(110% 60% at 100% 100%,#2b2b38 0%,transparent 60%),#050507}
+.ios-glass section,.ios-glass #studio{background:transparent}
+.ios-glass button{background:rgba(255,255,255,calc(var(--gk) * .12));border:1px solid rgba(255,255,255,calc(var(--gk) * .24));border-radius:18px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .35)),0 6px 20px rgba(0,0,0,calc(var(--gk) * .35))!important}
+.ios-glass button:active{background:rgba(255,255,255,calc(var(--gk) * .22))}
+.ios-glass button:disabled{opacity:.35}
+.ios-glass .sq{border-radius:50%}
+.ios-glass .title{background:none;border:none;box-shadow:none!important}
+.ios-glass .pri,.ios-glass .on{background:rgba(255,255,255,calc(var(--gk) * .92));color:#000;border-color:rgba(255,255,255,calc(var(--gk) * .9))}
+.ios-glass .top{background:transparent}
+.ios-glass .tabs{background:rgba(20,20,26,calc(var(--gk) * .45));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);border-top:1px solid rgba(255,255,255,calc(var(--gk) * .16))}
+.ios-glass .panel{background:rgba(24,24,30,calc(var(--gk) * .5));border:1px solid rgba(255,255,255,calc(var(--gk) * .18));border-radius:28px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .25)),0 10px 30px rgba(0,0,0,calc(var(--gk) * .4))!important}
+.ios-glass .panel.ovFloat{background:rgba(0,0,0,.86);border:1px solid var(--line);border-radius:8px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none!important}
+#stage.ios-glass-stage{background:none}
+.ios-glass #stage{background:rgba(255,255,255,calc(var(--gk) * .04));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .2))!important}
+.ios-glass .sheet{background:rgba(0,0,0,calc(var(--gk) * .35));-webkit-backdrop-filter:blur(var(--gb));backdrop-filter:blur(var(--gb))}
+.ios-glass label.opt{background:rgba(255,255,255,calc(var(--gk) * .10));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:20px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%)}
+.ios-glass #home .hm-hero{background:rgba(255,255,255,calc(var(--gk) * .18));border:1px solid rgba(255,255,255,calc(var(--gk) * .35));color:#fff;border-radius:28px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .4)),0 10px 30px rgba(0,0,0,calc(var(--gk) * .35))!important}
+.ios-glass #home .hm-hero:active{background:rgba(255,255,255,calc(var(--gk) * .28))}
+.ios-glass #home .hm-ico{background:#fff}
+.ios-glass #home .hm-ico svg path{stroke:#000}
+.ios-glass #home .hm-go{background:#fff;color:#000}
+.ios-glass #home .hm-t small{color:rgba(255,255,255,calc(var(--gk) * .72))}
+.ios-glass #home .hm-list{background:rgba(255,255,255,calc(var(--gk) * .07));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:28px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .25))}
+.ios-glass #home .hm-row{border-top:1px solid rgba(255,255,255,calc(var(--gk) * .14));box-shadow:none!important}
+.ios-glass #home .hm-row:active{background:rgba(255,255,255,calc(var(--gk) * .1))}
+.ios-glass #home .hm-thumb{background:rgba(255,255,255,calc(var(--gk) * .12));border:1px solid rgba(255,255,255,calc(var(--gk) * .22))}
+.ios-glass #home .hm-count{background:rgba(255,255,255,calc(var(--gk) * .1));border:1px solid rgba(255,255,255,calc(var(--gk) * .22));color:#fff}
+.ios-glass #home .hm-empty{background:rgba(255,255,255,calc(var(--gk) * .05));border-color:rgba(255,255,255,calc(var(--gk) * .25));border-radius:28px}
+.ios-glass #settings,.ios-glass #auth{background:transparent}
+.ios-glass .au-switch{background:none;border:none;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ios-glass .au-confirm{background:rgba(0,0,0,calc(var(--gk) * .35))}
+.ios-glass #friends,.ios-glass #accounts{background:transparent}
+.ios-glass .fr-input{background:rgba(255,255,255,calc(var(--gk) * .08));border:1px solid rgba(255,255,255,calc(var(--gk) * .24))}
+.ios-glass .au-box{background:rgba(24,24,30,calc(var(--gk) * .6));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%)}
+.ios-glass .au-field input{background:rgba(255,255,255,calc(var(--gk) * .08));border:1px solid rgba(255,255,255,calc(var(--gk) * .24));-webkit-backdrop-filter:blur(var(--gb));backdrop-filter:blur(var(--gb))}
+.ios-glass .au-go{background:rgba(255,255,255,.92);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 24px rgba(0,0,0,.35)!important}
+.ios-glass .st-card{background:rgba(255,255,255,calc(var(--gk) * .07));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:28px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .25))}
+.ios-glass .st-row{border-top:1px solid rgba(255,255,255,calc(var(--gk) * .14))}
+.ios-glass .st-toggle.on{background:rgba(255,255,255,.92)}
+.ios-glass #home .hm-drop{background:rgba(24,24,30,calc(var(--gk) * .6));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:22px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%)}
+</style>
+<script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE3NiIgaGVpZ2h0PSIxNzYiIHJ4PSI0MiIgZmlsbD0iIzIxMjEyNSIgc3Ryb2tlPSIjNWM1YzYwIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MCA5MCkgc2NhbGUoNC42KSB0cmFuc2xhdGUoLTE0LjI1IC0xMikiPgogICAgPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTggNS41djEzYTEgMSAwIDAgMCAxLjUuODZsMTAuNS02LjVhMSAxIDAgMCAwIDAtMS43Mkw5LjUgNC42NEExIDEgMCAwIDAgOCA1LjV6Ii8+CiAgPC9nPgo8L3N2Zz4K">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAJFElEQVR4AeydDUhVZxjHb44UKiOWtGUtEBeTxVorFivWVqaltSVGrZqVOeeQ0i2zNULTWboYy2zzY7Shy1IzipwsP/owKAeORgWNRtQiyKgMW5AJ5cD2dI8Jds+93XN8zznvxz9O53rfr+d9/v8fnnueoxgQFjYRBxTQVSDAhX9QwIsCgMOLMGh2uQAHKPCqAODwKg06AAcY8KoA4PAqDToAhwkGVJkCOFRx2kSegMOEaKpMARyqOG0iT8BhQjRVpgAOVZw2kSfgMCGaKlMAhypOm8iTKRwm4mMKxwoADo7NcXprgMNpBziODzg4NsfprQEOpx3gOD7g4Ngcp7cGOJx2gOP4gMNpcziODzg4NsfprQEOpx3gOD7g4Ngcp7cGOJx2gOP4gINjc5zeGuBw2gGO4wMOjs1xemv8wuG0MoiP35UFA94VwHcO79oo3wM4lEfAuwCAw7s2yvcADuUR8C4A4PCujfI9gEMqBNgmAzjY6inVaoBDKjvZJgM42Oop1WqAQyo72SYDONjqKdVqgEMqO9kmAzjY6inVaorAIZVntiUDOGyTWrxAgEM8z2zbMeCwTWrxAgEO8TyzbceAwzapxQsEOMTzzLYdAw7bpBYuEH76XDzL7NsxvnPYp7VwkYSHIzw8fM2a1fHxcaNGjRJOfc43LDAcwcEjSkuLjx9vysnJLiz8rq2tddOmjYGBgZwrLtD2RIVj+PDhBw7sj42d3691UFBQaupnLS3HZs9+v78RXwxGAVHhWLny44iI1zwzHzcutKLi5927y15++SXPXrQYUkBUOKZOfctHntHRUSdOHE1JSQ4IEDVBH9nZ1iWqdiNHjvSt0bBhwzZv/qqp6cjkyW/4Hmm4V5kJosLhp0ETJ75aV3do+/b84OBgP6dgWL8CksNBeQ4ZMmTZso9Onjy+eHE8vcXhvwLyw6FpMXr0izt2fHvwYG1YWJjWgvNzFVAFDk2IadOmNjcf2bhxA8ohmiC+z2rBQVoMHTp07dpUusrMmvUuvcXhQwHl4NC0CA0dW1lZUVZWPGbMGK0FZ08FFIVDEyImZn5Ly9Hk5CSUQzRBnjmzhOOZpYV4S2X4rKzNKIfomqU6HJooWjmkoGAryiGaINoZcGg6uKgcsmLFcnpuR0//+5qUfwEcAxAICRlNT/+pHDJhwisDOpR8Azh0bKdyyLFjzRs2rA8MHKrTrUwT4NC3mrBIS1tLj3ZnzHhHf4QCrYDDl8njx4+vrt5bUvJDSEiIr3GS9gGO5xu7YEEMVVSTkhLpQ+vzRxscwfNwwOGXOyNGDN+yJauhoX7SpNf9miDFIMBhwMaIiIj6+sPbtuURKwamCTsUcBizjgrtCQkr6CoTF/ehsZkCjgYcZkyjz6dFRYW1tdVyl0MAhxk4tDnTp79N5ZCMjC/ovldrkewMOAZlKGGRnr5O1nII4BgUHNpkrRxSXLyLLjdaixxnbuEQT96FCxfQc7vExNXSlEMAB0sKg4NH5OZmS1MOARws4dDW0soheXm5opdDAIdmKOMzlUNWrUpobm4MDw9nvLSNywEOC8UODR1bXv5TUFCQhTGsXBpwWKmuy0VVsiVLFlsbw7LVAYdl0j5deMqUN59+Kdgr4LDcsICAFyyP0ReA8QvgYCyo53Lnz5/3bBSiBXBYa1N7e/uhQ4etjWHZ6oDDMmldrtu3O1JSUh8+fGhhDCuXBhyWqNvb27tvX/W8eTGXL1+xJIAtiwIO9jJfunQpLm5xbm7egwfd7Fe3cUXAwVLsrq4HeXn5CxfGXbz4N8t1HVoLcDATvqGhce7ceZWVex8/fsxsUUcXUgMOiyW+ceNGQsLq9PT1nZ2dFoeydXnAMSi5e3r+Ky4ujYqa39b2x6AW4nIy4DBvy5kzf9L9SFHR94SI+VU4ngk4zJhDl4+MjMzlyxOuX283M1+QOYDDmFFUwKiqqomMjK6v/83YTAFHAw4DpmkFjJycr0UvYPiZM+DwSyiiYetWeQoYfuXswt9480OnxsZmuo7s2SNPAcOPpF0uwOFbJq2AkZb2OX0C9T1Syl5cVvRtpbvTkpIyWQsY+jl7tAIOD0lcLq2AsXPnLkJEp1uZJsAxwOrOzruZmV9KX8AYkLP3N4CjTxt6WlZTUxsZGVVXV9/XpPwL4HiCABUwFi2Kz87OoVvWJ+/x362A6nB0d3fn538jzU9guD1ldlIajqamo3Pnzq+o2EPXFP8VVWekonDcvHkrMfGTdevS79y5o47ZRjNVDg66Oy0t/TEyMrq19XejYqk2Xi04zp49Fxv7QWFhUU9Pj2pOm8hXFTju3v03M3PT0qXLr127ZkImNafIDwd92Ny/nwoY0XV1v6rpsemsJYfjypV/4uOXZGXldHV1mdZI2YmiwnH//n3fnlEBo6BgO33CuHDhL98j0etNAYZweAthSfu5c75+dZ0KGFFRMeXlv/T29loSXo1FRYWjqqqGahWeHt26dTsp6VMqYHR0dHj2osWQAqLCQVcNqmKdPt3an+2jR4+ogDFnTtSpU6f7G/HFYBQQFQ7K+erVq2vWJEdHx9LDEbpNnTnzPRQwSBaGh8BwaCoQIvRwhG5T7927p7XgzEoB4eFgJQTW8VQAcHhqgpY+BQBHnxAOvXAdFnBwbY+zmwMczurPdXTAwbU9zm4OcDirP9fRAQfX9ji7OcDhrP5cRwccXNvj7OZ4hcNZVRDdrQDgcMuAk54CgENPFbS5FQAcbhlw0lMAcOipgja3AoDDLQNOegoADj1V0OZWAHC4ZZDjxDoLwMFaUYnWAxwSmck6FcDBWlGJ1gMcEpnJOhXAwVpRidYDHBKZyToVwMFaUYnWUwIOifyyNRXAYavcYgUDHGL5ZetuAYetcosVDHCI5ZetuwUctsotVjDAIZZftu4WcNgqt0DBaKuAg0TAoa8A4NDXBa2kAOAgEXDoKwA49HVBKykAOEgEHPoKAA59XdBKCgAOEgGHvgKAQ18X760K9QAOhcw2mirgMKqYQuMBh0JmG00VcBhVTKHxgEMhs42mCjiMKqbQeMChkNlGU2UHh9HIGM+9AoCDe4uc2yDgcE577iMDDu4tcm6DgMM57bmPDDi4t8i5Df4PAAD//z5AgW0AAAAGSURBVAMA2Ln85IBjt1cAAAAASUVORK5CYII=">
+</head>
+<body>
+
+<section id="home" hidden>
+  <div class="hm-top"><div class="brand"><svg class="hm-logo" viewBox="14 40 502 180" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"><path d="M295.3 84.7A64 64 0 1 0 295.3 175.3"/><path d="M490.3 84.7A64 64 0 1 0 490.3 175.3"/></g><g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"><path d="M194.6 98A64 64 0 0 1 238.9 67"/><path d="M389.6 98A64 64 0 0 1 433.9 67"/></g><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
+  <button class="hm-menu" id="menuBtn" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button></div>
+  </div>
+  <h1 class="greet">Your projects</h1>
+  <p class="sub">Edit videos and photos with precision.</p>
+  <button class="hm-hero" id="newp">
+    <span class="hm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+    <span class="hm-t"><b>New project</b><small>Add Photos and Videos from your phone</small></span>
+    <span class="hm-go" aria-hidden="true">›</span>
+  </button>
+  <div class="dx-ask" id="deluxeAsk" hidden>
+    <b>Want to buy Deluxe?</b>
+    <small id="dxText">Deluxe is an AI that makes edits for you, plus extra features. It's $9.99 a month.</small>
+    <div class="dx-btns"><button class="dx-go" id="dxMore">Tell me more</button><button id="dxLater">Not now</button></div>
+  </div>
+  <div class="hm-sec"><h2>Recent projects</h2><span class="hm-count" id="projCount"></span></div>
+  <div id="recentList"></div>
+</section>
+
+<section id="auth" hidden>
+  <div class="au-wrap">
+    <div class="au-brand"><svg class="au-logo" viewBox="14 40 502 180" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"><path d="M295.3 84.7A64 64 0 1 0 295.3 175.3"/><path d="M490.3 84.7A64 64 0 1 0 490.3 175.3"/></g><g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"><path d="M194.6 98A64 64 0 0 1 238.9 67"/><path d="M389.6 98A64 64 0 0 1 433.9 67"/></g><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
+    <h1 class="au-title" id="auTitle">Create your account</h1>
+    <p class="au-sub" id="auSub">Create an account to start editing. Your projects stay on this phone.</p>
+    <form id="auForm" novalidate>
+      <label class="au-field" id="auNameRow"><span>Username</span><input id="auName" autocomplete="username" maxlength="40"></label>
+      <label class="au-field"><span>Password</span><input id="auPass" type="password" autocomplete="new-password" minlength="6"></label>
+      <p class="au-err" id="auErr" hidden></p>
+      <button class="au-signin" id="auSignIn" type="button">Sign in</button>
+      <button class="au-go" id="auGo" type="submit">Create account</button>
+    </form>
+    <button class="au-switch" id="auSwitch" type="button" hidden>Sign in</button>
+    <button class="au-switch" id="auBack" type="button" hidden>Cancel</button>
+    <button class="au-guest" id="auGuest" type="button">Continue as guest</button>
+    <div id="pdBox" hidden>
+      <button class="au-go" id="pdRestore" type="button">Restore account</button>
+      <button class="au-guest" id="pdCancel" type="button">Cancel</button>
+      <div class="au-confirm" id="restoreConfirm" hidden>
+        <div class="au-box" role="dialog" aria-modal="true" aria-labelledby="restoreQ">
+          <p id="restoreQ">Are you sure you want to restore this account?</p>
+          <div class="au-yn"><button type="button" class="au-no" id="restoreNo">No</button><button type="button" class="au-yes" id="restoreYes">Yes</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="au-confirm" id="guestConfirm" hidden>
+      <div class="au-box" role="dialog" aria-modal="true" aria-labelledby="guestQ">
+        <p id="guestQ">Are you sure you want to continue as guest?</p>
+        <div class="au-yn"><button type="button" class="au-no" id="guestNo">No</button><button type="button" class="au-yes" id="guestYes">Yes</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="accounts" hidden>
+  <div class="st-head"><button class="sq" id="acctBack" aria-label="Back to home">&#8249;</button><span class="st-h">Accounts</span></div>
+  <div class="st-group">
+    <p class="ac-who" id="acWho"></p>
+    <div class="st-card">
+      <button class="ac-btn" id="acSwitch" type="button">Switch account</button>
+      <button class="ac-btn" id="acAdd" type="button">Add Account</button>
+      <button class="ac-btn" id="acDelete" type="button">Delete account</button>
+    </div>
+  </div>
+  <div class="st-group" id="acDelBox" hidden>
+    <h3>Delete account</h3>
+    <div class="st-card ac-del">
+      <p>This account will be deleted in 7 days. Sign in again within 7 days to restore it.</p>
+      <input id="acDelPass" class="fr-input" type="password" placeholder="Type this account's password" autocomplete="current-password">
+      <p class="fr-err" id="acDelErr" hidden></p>
+      <div class="ac-row"><button class="ac-pill" id="acDelNo" type="button">Cancel</button><button class="ac-pill danger" id="acDelGo" type="button">Delete account</button></div>
+    </div>
+  </div>
+</section>
+<section id="friends" hidden>
+  <div class="st-head"><button class="sq" id="frBack" aria-label="Back to home">&#8249;</button><span class="st-h">Friends</span></div>
+  <div class="st-group">
+    <h3>Add</h3>
+    <div class="st-card">
+      <form id="frForm" class="fr-form" novalidate>
+        <input id="frName" class="fr-input" placeholder="Username" autocomplete="off" autocapitalize="off" maxlength="40">
+        <button class="fr-btn" id="frAdd" type="submit">Add</button>
+      </form>
+      <p class="fr-err" id="frErr" hidden></p>
+      <p class="fr-ok" id="frOk" hidden></p>
+    </div>
+  </div>
+  <div class="st-group">
+    <h3>Pending</h3>
+    <div class="st-card" id="frPending"></div>
+  </div>
+  <div class="st-group">
+    <h3>Friends</h3>
+    <div class="st-card" id="frList"></div>
+  </div>
+</section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flakeShape" viewBox="0 0 24 24"><path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9.5 3.5L12 5.5l2.5-2M9.5 20.5L12 18.5l2.5 2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<div id="snow" aria-hidden="true"></div>
+<div id="spooky" aria-hidden="true"><div class="skel"><svg viewBox="0 0 120 190">
+<defs>
+<linearGradient id="bone" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="90" y2="185"><stop offset="0" stop-color="#fbf7ec"/><stop offset=".55" stop-color="#e5ddc8"/><stop offset="1" stop-color="#b8ae93"/></linearGradient>
+<radialGradient id="eyeglow"><stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="#ff7a18" stop-opacity="0"/></radialGradient>
+<path id="spine" d="M60 34C58 52 62 74 60 98"/>
+<path id="clav" d="M40 48Q60 43 80 48"/>
+<path id="humL" d="M40 48L34 74L30 98"/>
+<path id="humR" d="M80 48L88 30L96 14"/>
+<path id="legL" d="M52 108L49 146L50 178"/>
+<path id="legR" d="M68 108L71 146L70 178"/>
+<path id="footL" d="M50 178L40 182"/>
+<path id="footR" d="M70 178L80 182"/>
+<path id="ribs" d="M60 54C48 50 44 58 48 68M60 63C48 59 44 67 48 77M60 72C48 68 44 76 48 86M60 81C48 77 44 85 48 95M60 54C72 50 76 58 72 68M60 63C72 59 76 67 72 77M60 72C72 68 76 76 72 86M60 81C72 77 76 85 72 95"/>
+<path id="fingersL" d="M30 98L26 108M30 98L28 110M30 98L32 109M30 98L36 104"/>
+<path id="fingersR" d="M96 14L92 6M96 14L95 5M96 14L98 5M96 14L101 8"/>
+</defs>
+<use href="#legL" class="ob"/><use href="#legL" class="bb"/><use href="#legL" class="hl"/>
+<use href="#legR" class="ob"/><use href="#legR" class="bb"/><use href="#legR" class="hl"/>
+<use href="#footL" class="ob"/><use href="#footL" class="bb"/>
+<use href="#footR" class="ob"/><use href="#footR" class="bb"/>
+<circle class="kn" cx="49" cy="146" r="3.4"/><circle class="kn" cx="71" cy="146" r="3.4"/>
+<circle class="kn" cx="50" cy="178" r="2.8"/><circle class="kn" cx="70" cy="178" r="2.8"/>
+<circle class="kn" cx="52" cy="108" r="3.8"/><circle class="kn" cx="68" cy="108" r="3.8"/>
+<path class="pv" d="M59 102C52 97 43 98 41 105C40 111 47 113 56 111Z"/>
+<path class="pv" d="M61 102C68 97 77 98 79 105C80 111 73 113 64 111Z"/>
+<use href="#spine" class="ob"/><use href="#spine" class="bb"/>
+<use href="#ribs" class="ro"/><use href="#ribs" class="rb"/>
+<use href="#clav" class="ob"/><use href="#clav" class="bb"/>
+<use href="#humL" class="ob"/><use href="#humL" class="bb"/><use href="#humL" class="hl"/>
+<use href="#fingersL" class="fg"/>
+<circle class="kn" cx="40" cy="48" r="3.6"/><circle class="kn" cx="34" cy="74" r="3"/><circle class="kn" cx="30" cy="98" r="2.8"/>
+<path class="skl" d="M60 4C50 4 45 11 45 18C45 21 46 23 47 25L47 28L73 28L73 25C74 23 75 21 75 18C75 11 70 4 60 4Z"/>
+<path class="skl" d="M48 28C49 33.5 53 34.5 60 34.5C67 34.5 71 33.5 72 28Z"/>
+<rect class="tb" x="49" y="28" width="22" height="4.5" rx="1"/>
+<path class="tl" d="M53 28V32.5M57 28V32.5M60 28V32.5M63 28V32.5M67 28V32.5"/>
+<path class="so" d="M48.5 14C48.5 11 50 10 52.5 10C55 10 56.5 11.5 56.5 14.5C56.5 19 54.8 21.5 52.5 21.5C50 21.5 48.5 18.5 48.5 14Z"/>
+<path class="so" d="M71.5 14C71.5 11 70 10 67.5 10C65 10 63.5 11.5 63.5 14.5C63.5 19 65.2 21.5 67.5 21.5C70 21.5 71.5 18.5 71.5 14Z"/>
+<circle cx="52.5" cy="15.5" r="3.4" fill="url(#eyeglow)"/><circle cx="67.5" cy="15.5" r="3.4" fill="url(#eyeglow)"/>
+<path class="so" d="M58.2 22.5C58.8 20.5 61.2 20.5 61.8 22.5C61.6 24.5 60.6 25.5 60 26C59.4 25.5 58.4 24.5 58.2 22.5Z"/>
+<g class="arm"><use href="#humR" class="ob"/><use href="#humR" class="bb"/><use href="#humR" class="hl"/><use href="#fingersR" class="fg"/><circle class="kn" cx="80" cy="48" r="3.6"/><circle class="kn" cx="88" cy="30" r="3"/><circle class="kn" cx="96" cy="14" r="2.6"/></g>
+</svg></div><div class="grave"><svg viewBox="0 0 100 130" aria-hidden="true">
+<defs>
+<linearGradient id="stoneG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c7cad1"/><stop offset=".5" stop-color="#8e929b"/><stop offset="1" stop-color="#5a5e68"/></linearGradient>
+<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="5" result="n"/><feDiffuseLighting in="n" surfaceScale=".9" lighting-color="#ffffff" result="lit"><feDistantLight azimuth="225" elevation="55"/></feDiffuseLighting><feBlend in="SourceGraphic" in2="lit" mode="multiply" result="m"/><feComposite in="m" in2="SourceGraphic" operator="in"/></filter>
+<filter id="soft1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2"/></filter>
+<filter id="soft3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter>
+<radialGradient id="moss"><stop offset="0" stop-color="#4b7431"/><stop offset=".7" stop-color="#34502a" stop-opacity=".8"/><stop offset="1" stop-color="#2a4420" stop-opacity="0"/></radialGradient>
+<linearGradient id="dirt" x1="0" y1="0" x2="0" y2="1"><stop offset=".62" stop-color="#2b2a20" stop-opacity="0"/><stop offset="1" stop-color="#2b2a20" stop-opacity=".6"/></linearGradient>
+</defs>
+<ellipse cx="50" cy="126" rx="46" ry="4" fill="#000" opacity=".55" filter="url(#soft3)"/>
+<path d="M-2 127Q18 121 40 124T102 122V130H-2Z" fill="#33382a"/>
+<g transform="rotate(-3 50 128)">
+<path d="M11 128L9.5 58C9 31 25.5 12.5 50 12C74.5 11.5 91 30 90.5 57L89.5 128Z" fill="url(#stoneG)" filter="url(#grain)" stroke="#4d5159" stroke-width="1"/>
+<path d="M9.5 60L8.8 128H91L90.5 60Z" fill="url(#dirt)"/>
+<path d="M12.5 58C13 33 27 16 50 15.5C71 15.5 86 31 87.5 56" fill="none" stroke="#eef0f3" stroke-opacity=".55" stroke-width="1.4"/>
+<path d="M89 62L88.5 126" stroke="#2b2e35" stroke-opacity=".5" stroke-width="2.2"/>
+<path d="M62 22L58 34L63 42L59 52" fill="none" stroke="#25272d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+<path d="M58 34L52 37M63 42L69 45" fill="none" stroke="#25272d" stroke-width=".8" opacity=".8"/>
+<ellipse cx="20" cy="119" rx="9" ry="4.5" fill="url(#moss)" filter="url(#soft1)" opacity=".85"/>
+<ellipse cx="81" cy="121" rx="7" ry="4" fill="url(#moss)" filter="url(#soft1)" opacity=".85"/>
+<ellipse cx="30" cy="44" rx="4" ry="2.5" fill="#c3d18f" opacity=".45" filter="url(#soft1)"/>
+<circle cx="18" cy="72" r="1.1" fill="#c9d59a" opacity=".55"/><circle cx="24" cy="78" r=".8" fill="#c9d59a" opacity=".5"/><circle cx="78" cy="30" r="1" fill="#c9d59a" opacity=".5"/><circle cx="84" cy="84" r=".9" fill="#c9d59a" opacity=".45"/>
+<path d="M34 60H66" stroke="#3a3d45" stroke-width="1"/><path d="M34 61.2H66" stroke="#fff" stroke-opacity=".25" stroke-width=".8"/>
+<text x="50.6" y="86.9" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="23" font-weight="700" letter-spacing="1" fill="#f1f3f6" opacity=".35">RIP</text>
+<text x="50" y="86" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="23" font-weight="700" letter-spacing="1" fill="#2a2d34">RIP</text>
+</g>
+<path d="M14 124l-2-6 3 4 1-6 2 6 2-4-1 6z" fill="#4c7030"/><path d="M80 123l-2-5 2.5 3 1-5 1.5 5 2-3-.8 5z" fill="#4c7030"/>
+</svg></div></div>
+<div id="aiSheet" class="aiSheet" hidden>
+  <div class="aiBack" id="aiBack"></div>
+  <div class="aiPanel" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="aiHead"><span class="aiTitle" id="aiTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aiG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ab4ff"/><stop offset=".5" stop-color="#b28cff"/><stop offset="1" stop-color="#ff8fb8"/></linearGradient></defs><path fill="url(#aiG2)" d="M12 2.5c.7 5.1 4.4 8.8 9.5 9.5-5.1.7-8.8 4.4-9.5 9.5-.7-5.1-4.4-8.8-9.5-9.5 5.1-.7 8.8-4.4 9.5-9.5z"/></svg>AI edit</span><button class="sq" id="aiClose" aria-label="Close">&#10005;</button></div>
+    <div id="aiBody" hidden>
+      <textarea id="aiInput" class="aiInput" rows="3" placeholder="Tell the AI what to change, like: make the first clip faster and fade into the second"></textarea>
+      <div class="aiRow"><button class="aiGo" id="aiGo">Send</button></div>
+      <p class="aiReply" id="aiReply" hidden></p>
+      <ul class="aiList" id="aiList" hidden></ul>
+      <div class="aiRow" id="aiApplyRow" hidden><button class="aiGo" id="aiApply">Apply changes</button><button class="aiCancel" id="aiDiscard">Discard</button></div>
+      <div class="aiRow" id="aiUndoRow" hidden><button class="aiCancel" id="aiUndo">Undo last AI change</button></div>
+    </div>
+  </div>
+</div>
+<section id="settings" hidden>
+  <div class="st-head"><button class="sq" id="setBack" aria-label="Back to home">&#8249;</button><span class="st-h">Settings</span></div>
+  <div class="st-group" id="appGroup">
+    <h3>Appearance</h3>
+    <div class="st-choices" role="radiogroup" aria-label="Appearance">
+      <button class="st-pick" role="radio" data-look="default"><span>Default</span></button>
+      <button class="st-pick" role="radio" data-look="christmas"><span>Holiday <em class="st-limited" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="xmasNote">Available December 1 to 31</small></button>
+      <button class="st-pick" role="radio" data-look="halloween"><span>Holiday <em class="st-limited hw" aria-label="Limited"><i>L</i><i>I</i><i>M</i><i>I</i><i>T</i><i>E</i><i>D</i></em></span><small id="hallNote">Available October 1 to 31</small></button>
+    </div>
+  </div>
+  <div class="st-group" id="glassGroup">
+    <h3>Liquid Glass</h3>
+    <div class="st-card">
+      <div class="st-row"><span>Liquid Glass</span><button class="st-toggle" id="glassToggle" role="switch" aria-checked="false">Off</button></div>
+      <div class="st-row st-col"><div class="st-line"><span>Strength</span><small id="glassVal">73%</small></div><input type="range" id="glassStrength" min="0" max="100" step="1" value="73" aria-label="Liquid Glass strength"></div>
+    </div>
+  </div>
+  <div class="st-group" id="dxGroup">
+    <h3>Deluxe</h3>
+    <div class="st-card">
+      <div class="st-row"><span>Deluxe</span><small id="dxPrice">$9.99 a month</small></div>
+      <p class="dx-p">An AI that makes edits for you, plus extra features.</p>
+      <div class="dx-free" id="dxFree" hidden>Free for you</div>
+      <div class="dx-buy" id="dxBuy"><button disabled>Subscribe</button><small>Not available yet. Purchases aren't set up, so nobody can subscribe right now.</small></div>
+    </div>
+  </div>
+  <div class="st-group">
+    <h3>About</h3>
+    <div class="st-card"><div class="st-row"><span>ColdClips</span><small>Edit videos and photos with precision.</small></div></div>
+  </div>
+</section>
+<section id="studio" hidden>
+  <header class="top">
+    <button class="sq" id="back" aria-label="Back to home">&#10005;</button>
+    <button class="title" id="sTitle">Unnamed</button>
+    <button class="pri" id="exp" disabled>Export</button>
+  </header>
+  <div id="stage">
+    <div id="empty"><b>Nothing here yet</b>Go back and tap New project to add media</div>
+    <video id="vid" playsinline class="off"></video>
+    <video id="vid2" playsinline class="off"></video>
+    <img id="pimg" alt="" hidden>
+    <div id="ovWrap" hidden><img id="ovImg" alt=""><video id="ovVid" playsinline muted></video></div>
+    <section class="panel ovFloat" id="p-overlay" hidden>
+      <label class="ovAdd pick" id="ovPick"><span class="ovBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></span><span>Add overlay</span><input type="file" id="ovFile" accept="image/*,video/*,.mp4,.mov"></label>
+      <div class="row" id="ovSizeRow"><div class="rowlab">Size</div><div class="sl" id="e-ov" data-min="20" data-max="80" data-step="1"><i></i></div></div>
+      <div class="cropRow" id="cropRow"><button class="chip on" data-crop="orig">Original</button><button class="chip" data-crop="1:1">1:1</button><button class="chip" data-crop="4:3">4:3</button><button class="chip" data-crop="16:9">16:9</button><button class="chip" data-crop="9:16">9:16</button></div>
+      <div class="head-line" id="ovHead"><b id="ovName">No overlay yet</b><button id="ovRemove" hidden>Remove</button><button id="ovDone" class="ovDone">Done</button></div>
+    </section>
+    <div id="txtFrame"></div>
+    <section class="panel ovFloat" id="p-text" hidden>
+      <input id="txtInput" type="text" maxlength="40" autocomplete="off" autocorrect="on" spellcheck="false" enterkeyhint="done" aria-label="Text">
+      <div class="row"><div class="rowlab">Size</div><div class="sl" id="e-txt" data-min="2" data-max="20" data-step="1"><i></i></div></div>
+      <div class="head-line"><button id="txtDelete">Delete</button><button id="txtDone" class="ovDone">Done</button></div>
+    </section>
+  </div>
+  <div class="transport">
+    <span id="time">0:00 / 0:00</span>
+    <span class="selActs" id="selActs" hidden><button class="chip" id="splitSel">Split</button><button class="chip" id="delSel">Delete</button></span>
+    <button class="addSq aiSq" id="aiBtn" aria-label="Ask AI to edit" title="Ask AI to edit" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aiG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ab4ff"/><stop offset=".5" stop-color="#b28cff"/><stop offset="1" stop-color="#ff8fb8"/></linearGradient></defs><path fill="url(#aiG1)" d="M12 2.5c.7 5.1 4.4 8.8 9.5 9.5-5.1.7-8.8 4.4-9.5 9.5-.7-5.1-4.4-8.8-9.5-9.5 5.1-.7 8.8-4.4 9.5-9.5z"/></svg></button>
+    <button class="addSq" id="addClip" aria-label="Add Photos and Videos"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="round" id="play" disabled aria-label="Play"></button>
+  </div>
+  <div id="prog" class="prog" hidden><div class="progTrack"></div><div id="progFill"></div><div id="progKnob"></div></div>
+  <div class="timelineWrap">
+    <div class="ruler"><span>0:00</span><span id="rulerEnd">0:00</span></div>
+    <div id="tl">
+      <div class="row"><div class="rowlab">Video</div><div id="cards"></div></div>
+      <div class="row" id="ovRowWrap" hidden><div class="rowlab">Overlay</div><div id="ovRow" class="placeholder"><span id="ovText">Tap Overlay to add a picture or video</span><div id="ovBlock" hidden><span id="ovLabel"></span><div id="ovHandle"></div></div></div></div>
+      <div class="row" id="shakeRowWrap" hidden><div class="rowlab">Effect</div><div id="shakeRow"><div id="shakeBlock"><span id="shakeLabel">SHAKE EFFECT</span><div id="shakeHandle"></div></div></div></div>
+      <div class="row" id="audioWrap" hidden><div class="rowlab">Audio</div><div class="placeholder" id="audioRow">Tap Audio to add a sound</div></div>
+      <div id="head"></div>
+    </div>
+  </div>
+  <div id="note"></div>
+  <section class="panel" id="p-adjust">
+    <div class="row2">Brightness<div class="sl" id="e-b" data-min="50" data-max="150" data-step="1"><i></i></div></div>
+    <div class="row2">Contrast<div class="sl" id="e-c" data-min="50" data-max="150" data-step="1"><i></i></div></div>
+    <div class="row2">Color<div class="sl" id="e-s" data-min="0" data-max="200" data-step="1"><i></i></div></div>
+    <div class="row2">Ice tint<div class="sl" id="e-f" data-min="0" data-max="100" data-step="1"><i></i></div></div>
+    <div class="row2" id="lenRow" hidden>Photo length<div class="sl" id="e-len" data-min="1" data-max="10" data-step="0.5"><i></i></div></div>
+    <button id="rot">Rotate 90&#176;</button>
+  </section>
+  <section class="panel" id="p-speed" hidden>
+    <div class="grid3" id="speeds">
+      <button data-s="0.25">0.25x</button><button data-s="0.5">0.5x</button><button data-s="1">1x</button>
+      <button data-s="2">2x</button><button data-s="4">4x</button><button data-s="0">Photo</button>
+    </div>
+    <p class="sub" id="speedNote" style="margin:0">Speed changes video clips. Photos stay at their set length.</p>
+  </section>
+  <section class="panel" id="p-clip" hidden>
+    <div class="grid3">
+      <button id="split">Split</button>
+      <button id="dup">Duplicate</button>
+      <button id="del">Delete</button>
+    </div>
+    <button id="addMore">Add Photos and Videos</button>
+  </section>
+
+  <nav class="tabs" id="mainTabs">
+    <button data-tab="edit" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Edit</span></button>
+    <button data-tab="audio"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg><span>Audio</span></button>
+    <button data-tab="text"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span>Text</span></button>
+    <button data-tab="overlay"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="12" rx="2"/><rect x="3" y="9" width="14" height="12" rx="2"/></svg><span>Overlay</span></button>
+    <button data-tab="captions"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Captions</span></button>
+    <button data-tab="filters"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><span>Filters</span></button>
+    <button data-tab="speed"><svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-4"/></svg><span>Speed</span></button>
+    <button data-tab="clip"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10v4M12 10v4M16 10v4"/></svg><span>Clip</span></button>
+  </nav>
+  <nav class="tabs" id="ovActs" style="display:none!important">
+    <button id="ovBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <button id="ovAddAct"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg><span>Add</span></button>
+    <button id="ovEditAct"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>Edit</span></button>
+    <button id="ovAnimAct"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>Animate</span></button>
+    <button id="ovDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete</span></button>
+  </nav>
+  <nav class="tabs" id="fxActs" style="display:none!important">
+    <button id="fxBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+  </nav>
+  <nav class="tabs" id="transActs" style="display:none!important">
+    <button id="transBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+  </nav>
+  <nav class="tabs" id="shakeActs" style="display:none!important">
+    <button id="shakeBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <button id="shakeEdit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg><span>Edit</span></button>
+    <button id="shakeDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete</span></button>
+  </nav>
+  <nav class="tabs" id="shakeEditActs" style="display:none!important">
+    <button id="shakeEditBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <div class="volBar"><span class="rowlab" style="width:auto;flex:none">Strength</span><div class="sl" id="e-shake" data-min="0" data-max="200" data-step="1"><i></i></div><span id="shakeVal">100%</span></div>
+  </nav>
+  <nav class="tabs" id="audioActs" style="display:none!important">
+    <button id="audioBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <button id="audioExtract"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Extract</span></button>
+    <button id="aRemove" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Remove</span></button>
+  </nav>
+  <input type="file" id="extractFile" accept="video/*" style="position:fixed;left:-9999px;opacity:0;width:1px;height:1px">
+  <nav class="tabs" id="clipActs" style="display:none!important">
+    <button id="clipBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <button id="clipSplit"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8l-3 4 3 4M17 8l3 4-3 4"/></svg><span>Split</span></button>
+    <button id="clipSound"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg><span>Sound</span></button>
+    <button id="clipDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete</span></button>
+    <button id="clipFx"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg><span>Effects</span></button>
+    <button id="clipAnim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>Animate</span></button>
+    <button id="clipVol" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Volume</span></button>
+  </nav>
+  <nav class="tabs" id="volActs" style="display:none!important">
+    <button id="volBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <div class="volBar"><div class="sl" id="e-vol" data-min="0" data-max="200" data-step="1"><i></i></div><span id="volVal">100%</span></div>
+  </nav>
+</section>
+
+<section id="animScreen" hidden>
+  <header class="top">
+    <button class="sq" id="animBack" aria-label="Back">&#8592;</button>
+    <span class="title" style="color:#fff;cursor:default">Animations</span>
+    <button class="sq" id="animOk" aria-label="Confirm">&#10003;</button>
+  </header>
+  <div class="animList" id="animList"></div>
+</section>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Choose media">
+    <h4>New media</h4>
+    <label class="opt pick">Photos and Videos<small>Your gallery and phone storage</small>
+      <input type="file" id="gal" accept="image/*,video/*" multiple></label>
+    <label class="opt pick">Take new<small>Take a photo or record a video with the camera</small>
+      <input type="file" id="cam" accept="image/*,video/*" capture="environment"></label>
+    <button class="cancel" id="cancelSheet">Cancel</button>
+  </div>
+</div>
+
+<div class="sheet" id="pmenu" hidden>
+  <div class="sheet-card">
+    <h4 id="pmTitle">Unnamed</h4>
+    <button class="opt" id="pmEdit">Edit name<small>Rename this project</small></button>
+    <div id="pmEditRow" hidden style="display:grid;gap:8px">
+      <input id="pmInput" class="name-input" maxlength="40" placeholder="Project name">
+      <button class="opt" id="pmSave">Save name</button>
+    </div>
+    <button class="cancel" id="pmCancel">Cancel</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+// Two video elements: the active one plays, the other preloads the next clip so cuts are seamless
+let vid = $('vid'), vidNext = $('vid2'), pimg = $('pimg'), tl = $('tl'), cards = $('cards'), head = $('head');
+let clips = [], cur = 0, t = 0, imgT = 0, playing = false;
+let pending = null, playAfterLoad = false, scrubT = null, scrubF = null, stageDrag = null, dragging = false;
+let selId = null;
+let projects = [], curProject = null, pressTimer = null, skipClick = false, menuProject = null, last = performance.now();
+
+const newId = () => Math.random().toString(36).slice(2);
+const spd = c => c.type === 'image' ? 1 : (c.speed || 1);
+const dur = c => (c.out - c.in) / spd(c);
+const total = () => clips.reduce((s, c) => s + dur(c), 0);
+const startOf = i => clips.slice(0, i).reduce((s, c) => s + dur(c), 0);
+const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const defAdj = () => ({ b: 100, c: 100, s: 100, f: 0, r: 0 });
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function note(msg) { $('note').textContent = msg; }
+
+function look(c) {
+  let f = '';
+  if (c) {
+    const a = c.adj;
+    f = `brightness(${a.b}%) contrast(${a.c}%) saturate(${a.s}%)`;
+    if (a.f) f += ` hue-rotate(${-a.f * 0.25}deg) brightness(${100 + a.f * 0.05}%)`;
+  }
+  return f;
+}
+// Clip volume in the preview: each video goes through its own gain, so it can go above 100%
+let pvCtx = null, pvStarted = false;
+const pvGain = new Map();
+function setupPreviewSound() {
+  pvStarted = true;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    const ctx = new AC();
+    for (const el of [vid, vidNext]) {
+      const g = ctx.createGain();
+      ctx.createMediaElementSource(el).connect(g).connect(ctx.destination);
+      pvGain.set(el, g);
+    }
+    pvCtx = ctx;
+  } catch (err) { pvCtx = null; pvGain.clear(); }
+}
+// The first time a video plays, the sound starts (browsers only allow sound after a tap)
+function ensurePreviewSound() {
+  if (!pvStarted) setupPreviewSound();
+  if (pvCtx && pvCtx.state !== 'running') pvCtx.resume().catch(() => {});
+  applyPreviewVolume();
+}
+// The clip on screen plays at its own volume; the video that is only preloading stays silent
+function applyPreviewVolume() {
+  const c = clips[cur];
+  const want = c ? Math.max(0, (c.vol ?? 100) / 100) : 1;
+  for (const el of [vid, vidNext]) {
+    const level = el === vid ? want : 0;
+    const g = pvGain.get(el);
+    if (g) g.gain.value = level;
+    else el.volume = clamp(level, 0, 1); // no sound graph on this browser: the element's own volume, up to 100%
+  }
+}
+function applyLook() {
+  const c = clips[cur];
+  for (const el of [vid, vidNext, pimg]) {
+    el.style.filter = look(c);
+    el.style.transform = c ? `rotate(${c.adj.r}deg)` : 'none';
+  }
+  applyPreviewVolume();
+}
+
+// Clip animation: the overlay's effects, applied at the start and end of each clip on the timeline
+function clipEffect(c, off) {
+  if (!c.anim || c.anim === 'none') return { a: 1, s: 1 };
+  const o = { anim: c.anim, start: 0, len: dur(c) };
+  return { a: ovAlpha(o, off), s: ovScale(o, off) };
+}
+// Transitions sit at the cut between two clips. They work inside the clips' ends, so the timeline length does not change.
+// clip.trans = { type } on the clip AFTER the cut: it shows its first TRANS_LEN seconds with that transition, and the
+// clip before it shows its last TRANS_LEN seconds with the same transition (fade and zoom through black, slide out and in).
+// The shake transition is a smooth jitter around the cut: strongest at the cut and easing out, no zoom and no blur.
+const TRANS_LEN = 0.6;
+const SHAKE_LEN = 0.44; // the shake transition lasts about 0.44 s
+function transFx(i, local) {
+  const out = { a: 1, s: 1, x: 0, jx: 0, jy: 0 };
+  let p = 0; // how strong the shake is on this frame
+  const c = clips[i];
+  if (!c) return out;
+  const d = dur(c);
+  const inT = i > 0 && c.trans ? c.trans.type : null;
+  const nx = clips[i + 1];
+  const outT = nx && nx.trans ? nx.trans.type : null;
+  if (inT === 'shake' && local < SHAKE_LEN) p = Math.max(p, Math.pow(1 - local / SHAKE_LEN, 2)); // strongest at the cut, eases out over SHAKE_LEN
+  if (outT === 'shake' && local > d - SHAKE_LEN / 2) p = Math.max(p, Math.pow((local - (d - SHAKE_LEN / 2)) / (SHAKE_LEN / 2), 2)); // eases in, strongest at the cut
+  if (inT && local < TRANS_LEN) {
+    const k = clamp(local / TRANS_LEN, 0, 1); // 0 at the cut, 1 once the clip is fully showing
+    if (inT === 'fade') out.a *= k;
+    if (inT === 'zoom') { out.a *= k; out.s *= 1.25 - 0.25 * k; }
+    if (inT === 'slide') out.x = (1 - k) * 100; // slides in from the right
+  }
+  if (outT && local > d - TRANS_LEN) {
+    const k = clamp((d - local) / TRANS_LEN, 0, 1); // 1 before the cut, 0 at the cut
+    if (outT === 'fade') out.a *= k;
+    if (outT === 'zoom') { out.a *= k; out.s *= 1.25 - 0.25 * k; }
+    if (outT === 'slide') out.x = -(1 - k) * 100; // slides out to the left
+  }
+  if (p > 0) { const j = jitterAt(local); out.jx = j.x * 0.035 * p; out.jy = j.y * 0.02 * p; } // the picture wanders around its place
+  return out;
+}
+function applyClipEffect() {
+  const c = clips[cur];
+  if (!c) return;
+  const local = clamp(t - startOf(cur), 0, dur(c));
+  const fx = clipEffect(c, local), tr = transFx(cur, local);
+  const s = fx.s * tr.s;
+  const W = stage.clientWidth;
+  const tf = (tr.x ? `translateX(${tr.x.toFixed(2)}%) ` : '') + `translate(${(tr.jx * W).toFixed(2)}px, ${(tr.jy * W).toFixed(2)}px) ` + shakeCss() + `rotate(${c.adj.r}deg)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : '');
+  for (const el of [vid, vidNext, pimg]) { el.style.opacity = fx.a * tr.a; el.style.transform = tf; el.style.filter = look(c); }
+}
+// Show or hide a video without display:none, so a hidden video keeps its picture ready
+function showVideo(el, on) { el.classList.toggle('off', !on); }
+// Load a clip into the preview. Returns true when the video source changed.
+function loadClip(i) {
+  cur = i;
+  const c = clips[i];
+  applyLook();
+  if (c.type === 'image') {
+    vid.pause(); showVideo(vid, false); pimg.hidden = false;
+    if (pimg.dataset.id !== c.id) { pimg.src = c.url; pimg.dataset.id = c.id; }
+    return false;
+  }
+  pimg.hidden = true; showVideo(vid, true);
+  vid.playbackRate = spd(c);
+  if (vid.dataset.id === c.id) return false;
+  vid.dataset.id = c.id;
+  vid.src = c.url;
+  preloadNext();
+  return true;
+}
+// Live scrubbing: never cancel a seek in progress. Keep only the newest target and apply it when the frame is ready.
+let seekQueued = null;
+function setVideoTime(src, fast) {
+  if (vid.seeking) { seekQueued = { src, fast }; return; }
+  seekQueued = null;
+  if (fast && typeof vid.fastSeek === 'function') vid.fastSeek(src); else vid.currentTime = src;
+}
+onVid('seeked', function () { if (this !== vid) return;
+  if (seekQueued) { const q = seekQueued; seekQueued = null; setVideoTime(q.src, q.fast); }
+  settleSwitch();
+});
+// Put the playhead at a position inside clip i (off is in timeline seconds)
+function placeAt(i, off, fast, changed) {
+  const c = clips[i];
+  t = startOf(i) + off;
+  if (c.type === 'image') { imgT = off; return; }
+  const src = c.in + off * spd(c);
+  if (changed || vid.readyState < 1) { pending = src; return; }
+  setVideoTime(src, fast);
+}
+function seek(s, fast) {
+  if (!clips.length) return;
+  abortCut();
+  s = clamp(s, 0, total());
+  let acc = 0;
+  for (let i = 0; i < clips.length; i++) {
+    const L = dur(clips[i]);
+    if (s < acc + L || i === clips.length - 1) {
+      const changed = i !== cur ? loadClip(i) : false;
+      placeAt(i, clamp(s - acc, 0, L), fast, changed);
+      return;
+    }
+    acc += L;
+  }
+}
+// Listen on both video elements; each handler ignores the one that is not active
+function onVid(type, fn) { vid.addEventListener(type, fn); vidNext.addEventListener(type, fn); }
+// Load the next clip into the hidden element so the cut has no wait
+function preloadNext() { preloadClip(clips[cur + 1]); }
+function preloadClip(nx) {
+  if (!nx || nx.type !== 'video' || vidNext.dataset.id === nx.id) return;
+  vidNext.dataset.id = nx.id;
+  vidNext.muted = true;
+  vidNext.playbackRate = spd(nx);
+  vidNext.addEventListener('loadedmetadata', () => { vidNext.currentTime = nx.in; }, { once: true });
+  vidNext.src = nx.url;
+}
+// Move the highlight to the clip now playing (no rebuild, so a cut never waits on the page)
+function markOn() {
+  [...cards.querySelectorAll(':scope > .card')].forEach((el, k) => el.classList.toggle('on', k === cur));
+}
+// A cut to the next clip. The next clip is shown only once it is playing and drawing at the right place, so the picture
+// never goes blank. Until then the last picture of the clip that ended holds, and the timeline keeps moving.
+let pendingCut = null; // { i, since, phase, started, frame, playedAt }
+function goTo(i, off, play) {
+  const nx = clips[i];
+  if (play && nx.type === 'video') {
+    preloadClip(nx); // no-op when this clip is already loaded or loading
+    vid.pause();     // stop at the end of the clip: no frames past its out point
+    pendingCut = { i, since: performance.now(), phase: 'wait', started: false, frame: false, playedAt: 0 };
+    t = startOf(i) + off;
+    return;
+  }
+  abortCut();
+  hardCut(i, off, play);
+}
+function abortCut() {
+  if (!pendingCut) return;
+  pendingCut = null;
+  vidNext.pause();
+}
+// Each frame while a cut waits
+function advanceCut(dt) {
+  const pc = pendingCut, i = pc.i, n = clips[i];
+  const off = clamp(t - startOf(i), 0, dur(n));
+  t = Math.min(t + dt, startOf(i) + dur(n));
+  if (performance.now() - pc.since > 3000) { abortCut(); hardCut(i, off, true); return; } // too slow: load it the plain way
+  const ready = vidNext.dataset.id === n.id && vidNext.readyState >= 2 && !vidNext.seeking;
+  if (pc.phase === 'wait' && ready) {
+    // Bring the next clip to where the timeline is now, while it is still hidden
+    const want = n.in + off * spd(n);
+    if (Math.abs(vidNext.currentTime - want) > 0.04) { vidNext.currentTime = want; pc.phase = 'seek'; }
+    else pc.phase = 'play';
+  } else if (pc.phase === 'seek' && ready) pc.phase = 'play';
+  if (pc.phase === 'play' && !pc.started) {
+    pc.started = true; pc.playedAt = performance.now();
+    if (vidNext.requestVideoFrameCallback) vidNext.requestVideoFrameCallback(() => { pc.frame = true; });
+    vidNext.play().catch(() => {});
+  }
+  if (pc.phase === 'play' && ready && (pc.frame || performance.now() - pc.playedAt > 250)) revealNext(i);
+}
+// Show the next clip now that it is drawing; the old picture is hidden only at this moment
+function revealNext(i) {
+  const old = vid;
+  pendingCut = null;
+  old.pause(); old.muted = true; showVideo(old, false);
+  vid = vidNext; vidNext = old;
+  vid.muted = false; showVideo(vid, true); pimg.hidden = true;
+  cur = i;
+  applyLook();
+  vid.playbackRate = spd(clips[i]);
+  preloadNext();
+  markOn();
+}
+// On iPhone a video loads only after a tap: start the next clip muted once, then stop it where it is
+function unlockNext() {
+  const idx = cur + 1, nx = clips[idx];
+  if (!nx || nx.type !== 'video') return;
+  preloadClip(nx);
+  const el = vidNext, id = nx.id;
+  el.play().then(() => {
+    if (!(pendingCut && pendingCut.i === idx) && el.dataset.id === id && el !== vid) { el.pause(); el.currentTime = nx.in; }
+  }).catch(() => {});
+}
+// A plain load of the clip into the picture (used for photos, and when a cut has waited too long)
+function hardCut(i, off, play) {
+  const changed = loadClip(i);
+  switching = changed && clips[i].type === 'video';
+  placeAt(i, off, false, changed);
+  const c = clips[i];
+  if (play && c.type === 'video') {
+    if (changed || vid.readyState < 1) playAfterLoad = true;
+    else vid.play().catch(err => note('Playback problem: ' + err.message));
+  }
+}
+
+// While a plain load is in progress the timeline keeps running from where it was; the picture resumes once the frame is ready
+let switching = false;
+function settleSwitch() {
+  if (!switching || vid.seeking || vid.readyState < 2) return;
+  switching = false;
+  if (playing && clips[cur] && clips[cur].type === 'video') vid.play().catch(err => note('Playback problem: ' + err.message));
+}
+onVid('loadeddata', function () { if (this === vid) settleSwitch(); });
+onVid('canplay', function () { if (this === vid) settleSwitch(); });
+onVid('error', function () { if (this !== vid) return;
+  if (!clips.length || clips[cur].type !== 'video') return;
+  switching = false; playing = false; updatePlay();
+  note('This clip could not play. Try removing it and adding it again.');
+});
+onVid('loadedmetadata', function () { if (this !== vid) return;
+  const c = clips[cur];
+  if (c && c.type === 'video' && !(c.out > c.in) && isFinite(vid.duration)) c.out = vid.duration;
+  if (pending !== null) { vid.currentTime = pending; pending = null; }
+  if (playAfterLoad) { playAfterLoad = false; if (playing) vid.play().catch(err => note('Playback problem: ' + err.message)); }
+  renderCards();
+});
+
+// Second sync path: the bar also follows the video's own clock, so it stays in step even if the screen refresh slows down
+onVid('timeupdate', function () { if (this !== vid) return;
+  if (!playing || !clips.length || clips[cur].type !== 'video') return;
+  t = startOf(cur) + Math.max(0, (vid.currentTime - clips[cur].in) / spd(clips[cur]));
+  drawHead(); drawProg();
+});
+function togglePlay() {
+  if (!clips.length) return;
+  if (playing) {
+    playing = false; vid.pause(); abortCut();
+  } else {
+    if (t >= total() - 0.05) seek(0, false);
+    playing = true;
+    last = performance.now();
+    ensurePreviewSound();
+    unlockNext();
+    if (clips[cur].type === 'video') {
+      if (vid.readyState >= 1 && !pending) vid.play().catch(err => note('Playback problem: ' + err.message));
+      else playAfterLoad = true;
+    }
+  }
+  updatePlay();
+}
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>';
+function updatePlay() {
+  const b = $('play');
+  b.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+  b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+}
+
+function drawHead() {
+  const T = total() || 1;
+  const tr = tl.getBoundingClientRect(), cr = cards.getBoundingClientRect();
+  const cs = getComputedStyle(cards);
+  const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+  // The clips fill the strip exactly between its padding edges, so the playhead covers that same width
+  const x0 = cr.left + cards.clientLeft + padL;
+  const w = cards.clientWidth - padL - padR;
+  const home = tr.left + tl.clientLeft; // the playhead's left edge is the timeline's padding edge
+  head.style.transform = `translateX(${x0 - home + (clamp(t, 0, T) / T) * w - 1}px)`; // -1 centres the 2px line on the spot
+  alignProg(x0, w);
+}
+// The progress bar (with its knob) covers exactly the same width as the clip rectangles below it, so both move together
+let progAlign = null;
+function alignProg(x0, w) {
+  const pr = progEl.parentElement; // the studio section
+  const pcs = getComputedStyle(pr), box = pr.getBoundingClientRect();
+  const inL = box.left + pr.clientLeft + (parseFloat(pcs.paddingLeft) || 0);
+  const inR = box.left + pr.clientLeft + pr.clientWidth - (parseFloat(pcs.paddingRight) || 0);
+  const ml = Math.round((x0 - inL) * 10) / 10, mr = Math.round((inR - (x0 + w)) * 10) / 10;
+  if (progAlign && progAlign[0] === ml && progAlign[1] === mr) return;
+  progAlign = [ml, mr];
+  progEl.style.marginLeft = ml + 'px';
+  progEl.style.marginRight = mr + 'px';
+}
+let progDrag = false;
+function drawProg() {
+  const T = total() || 1;
+  const f = clamp(t / T, 0, 1);
+  $('progFill').style.width = (f * 100) + '%';
+  $('progKnob').style.left = (f * 100) + '%';
+}
+const progEl = $('prog');
+progEl.addEventListener('pointerdown', e => {
+  if (!clips.length) return;
+  progDrag = true;
+  if (playing) togglePlay();
+  progEl.setPointerCapture(e.pointerId);
+  const r = progEl.getBoundingClientRect();
+  scrubF = clamp((e.clientX - r.left) / r.width, 0, 1);
+  t = scrubF * total(); drawProg();
+});
+progEl.addEventListener('pointermove', e => {
+  if (!progDrag) return;
+  const r = progEl.getBoundingClientRect();
+  scrubF = clamp((e.clientX - r.left) / r.width, 0, 1);
+  t = scrubF * total(); drawProg();
+});
+// When a drag ends, land exactly on the frame the bar shows
+function settle() {
+  if (!clips.length) return;
+  const target = scrubF !== null ? scrubF * total() : (scrubT !== null ? scrubT : t);
+  scrubF = null; scrubT = null;
+  seek(target, false);
+}
+const endProg = () => { progDrag = false; settle(); };
+progEl.addEventListener('pointerup', endProg);
+progEl.addEventListener('pointercancel', endProg);
+
+const stage = $('stage');
+
+// One frame loop drives playback, scrubbing, the playhead, and the clock
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!clips.length) return;
+  if (scrubT !== null) { const s = scrubT; scrubT = null; seek(s, true); }
+  else if (scrubF !== null) { const f = scrubF; scrubF = null; seek(f * total(), true); }
+  else if (playing && pendingCut) advanceCut(dt);
+  else if (playing) {
+    const c = clips[cur];
+    let local;
+    if (c.type === 'image') { imgT += dt; local = imgT; }
+    else { local = Math.max(0, (vid.currentTime - c.in) / spd(c)); }
+    if (switching) {
+      t = Math.min(t + dt, startOf(cur) + dur(c));
+    } else if (local >= dur(c) - 0.03) {
+      if (cur + 1 < clips.length) { goTo(cur + 1, 0, true); }
+      else { playing = false; vid.pause(); t = total(); updatePlay(); }
+    } else {
+      t = startOf(cur) + local;
+    }
+  }
+  syncAudio();
+  syncOverlay();
+  applyClipEffect();
+  drawHead();
+  if (!progDrag) drawProg();
+  const sec = Math.floor(t);
+  if (sec !== tick.sec) { tick.sec = sec; $('time').textContent = fmt(t) + ' / ' + fmt(total()); }
+}
+tick.sec = -1;
+requestAnimationFrame(tick);
+
+// Timeline scrubbing: drag anywhere on the timeline, except the + button
+tl.addEventListener('pointerdown', e => {
+  const cd = e.target.closest('.card');
+  if (cd) {
+    selId = cd.dataset.id;
+    const idx = clips.findIndex(c => c.id === selId);
+    if (idx >= 0 && idx !== cur) loadClip(idx);
+    renderCards();
+    setBar('clip');
+  }
+  if (!clips.length) return;
+  dragging = true;
+  if (playing) togglePlay();
+  tl.setPointerCapture(e.pointerId);
+  const r = cards.getBoundingClientRect();
+  scrubF = clamp((e.clientX - r.left) / r.width, 0, 1);
+});
+tl.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const r = cards.getBoundingClientRect();
+  scrubF = clamp((e.clientX - r.left) / r.width, 0, 1);
+});
+const endTl = () => { if (dragging) { dragging = false; settle(); renderCards(); } };
+tl.addEventListener('pointerup', endTl);
+tl.addEventListener('pointercancel', endTl);
+
+// Drag on the video to scrub, relative to where the finger started
+const stageEl = stage;
+stageEl.addEventListener('pointerdown', e => {
+  if (e.target.closest('#p-overlay, #p-anim, #p-text')) return; // let the overlay and text controls use their own touches
+  if (!clips.length) return;
+  if (playing) togglePlay();
+  stageDrag = { x: e.clientX, t: t };
+  stageEl.setPointerCapture(e.pointerId);
+});
+stageEl.addEventListener('pointermove', e => {
+  if (!stageDrag) return;
+  const W = stageEl.clientWidth || 1, T = total();
+  const dx = e.clientX - stageDrag.x;
+  scrubT = clamp(stageDrag.t + (dx / W) * T, 0, T);
+  t = scrubT;
+  drawHead();
+});
+const endStage = () => { stageDrag = null; settle(); };
+stageEl.addEventListener('pointerup', endStage);
+stageEl.addEventListener('pointercancel', endStage);
+
+// Timeline cards
+function renderCards() {
+  cards.innerHTML = '';
+  clips.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'card' + (i === cur ? ' on' : '') + (c.id === selId ? ' sel' : '');
+    d.style.flex = String(Math.max(dur(c), 0.05));
+    d.dataset.id = c.id;
+    const label = c.type === 'video' ? 'VIDEO' : c.name;
+    const pics = c.type === 'video' ? stripFrames(c) : [];
+    if (pics.length) {
+      const bar = document.createElement('div'); bar.className = 'strip';
+      pics.forEach(pc => {
+        const f = document.createElement('i');
+        f.style.backgroundImage = `url("${pc.src}")`;
+        f.style.left = (pc.a * 100) + '%';
+        f.style.width = ((pc.b - pc.a) * 100 + 0.5) + '%'; // a hair of overlap so no seam shows between pictures
+        bar.appendChild(f);
+      });
+      d.appendChild(bar);
+    } else if (c.thumb) {
+      d.style.backgroundImage = `linear-gradient(transparent 40%, rgba(0,0,0,.75)), url("${c.thumb}")`;
+      d.style.backgroundSize = 'cover';
+      d.style.backgroundPosition = 'center';
+    }
+    const lab = document.createElement('span'); lab.className = 'cardLabel'; lab.textContent = label;
+    d.appendChild(lab);
+    cards.appendChild(d);
+  });
+  // A line with a round button at each cut: tap it to pick the transition into the next clip
+  for (let i = 1; i < clips.length; i++) {
+    const card = cards.children[i];
+    if (!card) continue;
+    const seam = document.createElement('div');
+    seam.className = 'seam';
+    seam.style.left = card.offsetLeft + 'px';
+    seam.innerHTML = '<i></i><button aria-label="Transition"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>';
+    const btn = seam.querySelector('button');
+    if (clips[i].trans) btn.classList.add('on');
+    btn.addEventListener('pointerdown', e => e.stopPropagation()); // a tap here must not move the bar
+    btn.onclick = () => openTrans(i);
+    cards.appendChild(seam);
+  }
+  $('empty').hidden = clips.length > 0;
+  $('prog').hidden = clips.length === 0;
+  $('rulerEnd').textContent = fmt(total());
+  $('selActs').hidden = !(selId && clips.some(c => c.id === selId));
+  $('exp').disabled = !clips.length;
+  $('play').disabled = !clips.length;
+  syncPanels();
+  renderOvBlock();
+  renderShake();
+  drawHead();
+}
+
+// Tabs and panels
+const panelOf = { edit: 'adjust', speed: 'speed', clip: 'clip', overlay: 'overlay' };
+const soonNote = { captions: 'Captions coming soon' };
+document.querySelectorAll('#mainTabs button').forEach(b => b.onclick = () => {
+  const k = b.dataset.tab;
+  if (k === 'text') { addText(); return; }
+  closeText();
+  if (soonNote[k]) { note(soonNote[k]); return; }
+  document.querySelectorAll('#mainTabs button').forEach(x => x.classList.toggle('on', x === b));
+  if (k === 'filters') {
+    ['adjust', 'speed', 'clip', 'overlay'].forEach(n => $('p-' + n).hidden = true);
+    setBar('fx'); renderFx();
+    return;
+  }
+  if (k === 'audio') {
+    ['adjust', 'speed', 'clip', 'overlay'].forEach(n => $('p-' + n).hidden = true);
+    setBar('audio');
+    note('Tap Extract to pull the sound from a video in your photos.');
+    return;
+  }
+  ['adjust', 'speed', 'clip', 'overlay'].forEach(n => $('p-' + n).hidden = n !== panelOf[k]);
+  setBar(false);
+});
+function syncPanels() {
+  const c = clips[cur];
+  if (!c) return;
+  setSlider($('e-b'), c.adj.b); setSlider($('e-c'), c.adj.c);
+  setSlider($('e-s'), c.adj.s); setSlider($('e-f'), c.adj.f);
+  const isImg = c.type === 'image';
+  $('lenRow').hidden = !isImg;
+  if (isImg) setSlider($('e-len'), dur(c));
+  $('speedNote').hidden = isImg;
+  document.querySelectorAll('#speeds button').forEach(b => {
+    b.disabled = isImg;
+    b.classList.toggle('on', !isImg ? +b.dataset.s === spd(c) : b.dataset.s === '0');
+  });
+  $('sTitle').textContent = curProject ? curProject.name : 'Unnamed';
+}
+
+function setSlider(el, v) {
+  const min = +el.dataset.min, max = +el.dataset.max;
+  v = clamp(v, min, max);
+  el.dataset.value = v;
+  el.querySelector('i').style.left = ((v - min) / (max - min) * 100) + '%';
+}
+function bindSlider(el, onChange) {
+  const move = e => {
+    const r = el.getBoundingClientRect();
+    const f = clamp((e.clientX - r.left) / r.width, 0, 1);
+    const min = +el.dataset.min, max = +el.dataset.max, step = +el.dataset.step || 1;
+    const v = Math.round((min + f * (max - min)) / step) * step;
+    setSlider(el, v); onChange(v);
+  };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); move(e); });
+  el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) move(e); });
+}
+[['e-b', 'b'], ['e-c', 'c'], ['e-s', 's'], ['e-f', 'f']].forEach(([id, k]) =>
+  bindSlider($(id), v => { const c = clips[cur]; if (c) { c.adj[k] = v; applyLook(); } }));
+bindSlider($('e-len'), v => {
+  const c = clips[cur];
+  if (c && c.type === 'image') { c.out = c.in + v; renderCards(); }
+});
+
+$('rot').onclick = () => { const c = clips[cur]; if (c) { c.adj.r = (c.adj.r + 90) % 360; applyLook(); } };
+document.querySelectorAll('#speeds button').forEach(b => b.onclick = () => {
+  const c = clips[cur];
+  if (!c || c.type === 'image') return;
+  c.speed = +b.dataset.s;
+  vid.playbackRate = c.speed;
+  renderCards(); syncPanels();
+});
+
+// Clip actions
+// Split clip i where the bar is: it becomes two clips that meet exactly at the bar
+function splitAtBar(i) {
+  const c = clips[i];
+  const off = t - startOf(i);
+  if (off < 0.1 || off > dur(c) - 0.1) { note('Move the bar inside the clip to split it.'); return; }
+  const cut = c.type === 'image' ? c.in + off : c.in + off * spd(c);
+  const b = { ...c, adj: { ...c.adj }, id: newId(), in: cut, trans: null };
+  c.out = cut;
+  clips.splice(i + 1, 0, b);
+  cur = i;
+  preloadNext();
+  renderCards();
+  note('Clip split at the bar.');
+}
+$('split').onclick = () => { if (clips.length) splitAtBar(cur); };
+$('clipSplit').onclick = () => {
+  const i = clips.findIndex(c => c.id === selId);
+  if (i < 0) { note('Tap a clip first, then split it where the bar is.'); return; }
+  if (i !== cur) seek(t, false);
+  splitAtBar(i);
+};
+$('dup').onclick = () => {
+  const c = clips[cur];
+  if (!c) return;
+  clips.splice(cur + 1, 0, { ...c, adj: { ...c.adj }, id: newId() });
+  renderCards();
+};
+$('del').onclick = () => {
+  if (!clips.length) return;
+  const keep = Math.min(startOf(cur), total());
+  clips.splice(cur, 1);
+  if (!clips.length) {
+    vid.pause(); vid.removeAttribute('src'); vid.dataset.id = ''; vid.load();
+    pimg.hidden = true; pimg.removeAttribute('src'); pimg.dataset.id = '';
+    playing = false; t = 0; cur = 0; updatePlay();
+    renderCards(); return;
+  }
+  cur = Math.min(cur, clips.length - 1);
+  loadClip(cur);
+  seek(keep, false);
+  renderCards();
+};
+$('splitSel').onclick = () => {
+  const i = clips.findIndex(c => c.id === selId);
+  if (i < 0) return;
+  if (i !== cur) seek(t, false);
+  splitAtBar(i);
+};
+$('delSel').onclick = () => {
+  const i = clips.findIndex(c => c.id === selId);
+  if (i < 0) return;
+  cur = i;
+  selId = null;
+  $('del').click();
+};
+$('addMore').onclick = openSheet;
+$('addClip').onclick = openSheet;
+
+$('play').onclick = togglePlay;
+
+// Export: 1080p at 30 fps, with the current looks, rotation, and speed
+// Saving to the phone: the Claude app hands the file to the share sheet ("Save Video" puts it in Photos).
+// Opened in a browser, try the iOS share sheet, then fall back to showing the video so it can be long-pressed and saved.
+const dlReady = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+function showSaveSheet(blob) {
+  const old = document.getElementById('saveSheet'); if (old) old.remove();
+  const sh = document.createElement('div');
+  sh.id = 'saveSheet';
+  sh.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;box-sizing:border-box';
+  const vid = document.createElement('video');
+  vid.src = URL.createObjectURL(blob); vid.controls = true; vid.playsInline = true;
+  vid.style.cssText = 'max-width:100%;max-height:70vh;border-radius:12px';
+  const msg = document.createElement('p');
+  msg.textContent = 'Your video is ready. Press and hold the video, then tap Save Video to add it to Photos.';
+  msg.style.cssText = 'margin:0;color:#fff;text-align:center;font-family:Fredoka,sans-serif;font-size:15px;line-height:1.4';
+  const done = document.createElement('button');
+  done.textContent = 'Done';
+  done.style.cssText = 'padding:12px 28px;border:0;border-radius:10px;background:#fff;color:#000;font:600 16px Fredoka,sans-serif;cursor:pointer';
+  done.onclick = () => sh.remove();
+  sh.append(vid, msg, done);
+  document.body.appendChild(sh);
+}
+async function saveToPhotos(blob, filename) {
+  // 1) Claude app: native share sheet
+  try {
+    const dl = await Promise.race([dlReady, new Promise(r => setTimeout(() => r(null), 4000))]);
+    if (dl) { await dl.save({ filename, data: blob }); return 'saved'; }
+  } catch (e) {
+    if (e && e.code === 'declined') return 'declined';
+  }
+  // 2) iOS / browser share sheet
+  try {
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'ColdClips video' });
+      return 'saved';
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'declined';
+  }
+  // 3) Show it so it can be long-pressed and saved to Photos
+  showSaveSheet(blob);
+  return 'preview';
+}
+
+// Banner shown at the top when an export is finished
+function showExportDone() {
+  let t = document.getElementById('exportDone');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'exportDone';
+    t.textContent = 'EXPORT COMPLETED';
+    t.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;background:#fff;color:#000;padding:12px 22px;border-radius:12px;font:600 15px Fredoka,sans-serif;letter-spacing:.08em;white-space:nowrap;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.4)';
+    document.body.appendChild(t);
+  }
+  t.hidden = false;
+  clearTimeout(t._h);
+  t._h = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
+// Width and height of a clip's picture (null if it can't be read)
+function probeSize(c) {
+  return new Promise(res => {
+    const done = v => res(v);
+    setTimeout(() => done(null), 4000);
+    if (c.type === 'image') {
+      const i = new Image();
+      i.onload = () => done([i.naturalWidth, i.naturalHeight]);
+      i.onerror = () => done(null);
+      i.src = c.url;
+      return;
+    }
+    const pv = document.createElement('video');
+    pv.preload = 'metadata'; pv.muted = true; pv.playsInline = true;
+    pv.onloadedmetadata = () => done([pv.videoWidth, pv.videoHeight]);
+    pv.onerror = () => done(null);
+    pv.src = c.url;
+  });
+}
+
+async function exportVideo() {
+  if (!clips.length) return;
+  const btn = $('exp');
+  btn.disabled = true; btn.textContent = 'Exporting...';
+  // Export at the first clip's own shape (landscape, portrait or square), so the picture fills the frame
+  let W = 1920, H = 1080;
+  const sz = await probeSize(clips[0]).catch(() => null);
+  if (sz && sz[0] > 0 && sz[1] > 0) {
+    let w = sz[0], h = sz[1];
+    if (clips[0].adj.r % 180 === 90) [w, h] = [h, w];
+    const ar = Math.min(Math.max(w / h, 9 / 16), 16 / 9);
+    if (ar >= 1) { W = 1920; H = Math.round(1920 / ar / 2) * 2; }
+    else { H = 1920; W = Math.round(1920 * ar / 2) * 2; }
+  }
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const v = document.createElement('video');
+  v.playsInline = true; v.style.display = 'none'; document.body.appendChild(v);
+  const im = new Image();
+  const oi = new Image(); let oe = null;
+  if (overlay) {
+    if (overlay.type === 'image') oi.src = overlay.url;
+    else { oe = document.createElement('video'); oe.muted = true; oe.playsInline = true; oe.style.display = 'none'; document.body.appendChild(oe); oe.src = overlay.url; }
+  }
+  const ovSnap = overlay ? { ...overlay } : null;
+  const txtSnap = texts.map(x => ({ ...x }));
+  const ac = new AudioContext();
+  const dest = ac.createMediaStreamDestination();
+  let ea = null;
+  if (track) { ea = new Audio(track.url); ea.crossOrigin = 'anonymous'; ac.createMediaElementSource(ea).connect(dest); }
+  const vGain = ac.createGain();
+  ac.createMediaElementSource(v).connect(vGain).connect(dest);
+  const stream = cv.captureStream(30);
+  dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+  const type = ['video/mp4', 'video/mp4;codecs=avc1,mp4a', 'video/webm;codecs=vp9,opus', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)) || '';
+  const ext = type.startsWith('video/mp4') ? 'mp4' : 'webm';
+  const mr = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 16000000 } : { videoBitsPerSecond: 16000000 });
+  const chunks = [];
+  mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  let drawing = true, mode = 'video', ec = clips[0], ecImgT0 = 0;
+  const draw = () => {
+    if (!drawing) return;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const sk = shakeFx((performance.now() - expStart) / 1000);
+    const shaking = sk.dx !== 0 || sk.dy !== 0;
+    if (shaking) {
+      ctx.save();
+      ctx.translate(sk.dx * cv.width, sk.dy * cv.width);
+    }
+    const src = mode === 'image' ? im : v;
+    const ready = mode === 'image' ? (im.complete && im.naturalWidth > 0) : (v.readyState >= 2 && v.videoWidth > 0);
+    if (ready) {
+      const sw = mode === 'image' ? im.naturalWidth : v.videoWidth;
+      const sh = mode === 'image' ? im.naturalHeight : v.videoHeight;
+      const turned = ec.adj.r % 180 === 90;
+      const dw = turned ? sh : sw, dh = turned ? sw : sh;
+      const s = Math.min(cv.width / dw, cv.height / dh);
+      const loc = mode === 'video' ? clamp((v.currentTime - ec.in) / spd(ec), 0, dur(ec)) : (performance.now() - ecImgT0) / 1000;
+      const fx = clipEffect(ec, loc), tr = transFx(clips.indexOf(ec), loc);
+      ctx.save();
+      ctx.translate(cv.width / 2 + ((tr.x / 100) + tr.jx) * cv.width, cv.height / 2 + tr.jy * cv.width);
+      ctx.rotate(ec.adj.r * Math.PI / 180);
+      ctx.scale(fx.s * tr.s, fx.s * tr.s);
+      ctx.globalAlpha = fx.a * tr.a;
+      ctx.filter = look(ec);
+      ctx.drawImage(src, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
+      ctx.restore();
+    }
+    if (ovSnap) {
+      const isImg = ovSnap.type === 'image';
+      const el2 = (performance.now() - expStart) / 1000;
+      const on = el2 >= ovSnap.start && el2 < ovSnap.start + ovSnap.len;
+      if (on && !isImg && oe && !oeGo) { oeGo = true; oe.currentTime = 0; oe.play().catch(() => {}); }
+      const ok = on && (isImg ? (oi.complete && oi.naturalWidth > 0) : (oe && oe.readyState >= 2 && oe.videoWidth > 0));
+      if (ok) {
+        const ow = isImg ? oi.naturalWidth : oe.videoWidth;
+        const oh = isImg ? oi.naturalHeight : oe.videoHeight;
+        // Same crop as the preview: centered on screen, cropped to the chosen ratio
+        const cr = CROPS[ovSnap.crop];
+        const A = cr || (ow / oh);
+        const w = cv.width * (ovSnap.scale / 100) * ovScale(ovSnap, el2), h = w / A;
+        const x = (cv.width - w) / 2, y = (cv.height - h) / 2;
+        let sx = 0, sy = 0, sw2 = ow, sh2 = oh;
+        if (cr) {
+          if (ow / oh > A) { sw2 = oh * A; sx = (ow - sw2) * ovSnap.cx; }
+          else { sh2 = ow / A; sy = (oh - sh2) * ovSnap.cy; }
+        }
+        ctx.save();
+        ctx.globalAlpha = ovAlpha(ovSnap, el2);
+        ctx.drawImage(isImg ? oi : oe, sx, sy, sw2, sh2, x, y, w, h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4;
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      }
+    }
+    if (shaking) ctx.restore();
+    // Text titles, in the same place and size as the preview
+    for (const tx of txtSnap) {
+      if (!tx.text) continue;
+      const fpx = tx.size / 100 * cv.width;
+      ctx.save();
+      ctx.font = `700 ${fpx}px Fredoka, Arial, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.lineWidth = fpx * 0.05;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.fillStyle = '#fff';
+      const x = tx.cx * cv.width, y = tx.cy * cv.height;
+      ctx.strokeText(tx.text, x, y);
+      ctx.fillText(tx.text, x, y);
+      ctx.restore();
+    }
+    requestAnimationFrame(draw);
+  };
+  mr.start();
+  if (ea) { ea.currentTime = 0; ea.play().catch(() => {}); }
+  const expStart = performance.now(); let oeGo = false;
+  draw();
+  try {
+    for (const c of clips) {
+      ec = c;
+      if (c.type === 'image') {
+        mode = 'image';
+        await new Promise(res => { im.onload = res; im.src = c.url; });
+        ecImgT0 = performance.now();
+        await new Promise(r => setTimeout(r, dur(c) * 1000));
+      } else {
+        mode = 'video';
+        await new Promise(res => {
+          v.onloadedmetadata = () => { v.onseeked = () => { v.onseeked = null; res(); }; v.currentTime = c.in; };
+          v.src = c.url;
+        });
+        v.playbackRate = spd(c);
+        vGain.gain.value = Math.max(0, (c.vol ?? 100) / 100);
+        await v.play();
+        await new Promise(res => {
+          const check = () => { if (v.currentTime >= c.out - 0.02 || v.ended) { v.pause(); res(); } else requestAnimationFrame(check); };
+          check();
+        });
+      }
+    }
+  } finally {
+    drawing = false;
+    const stopped = new Promise(r => mr.onstop = r);
+    mr.stop();
+    await stopped;
+    if (ea) { ea.pause(); ea.src = ''; }
+    if (oe) { oe.pause(); oe.remove(); }
+    ac.close(); v.remove();
+    const blob = new Blob(chunks, { type: type.split(';')[0] || 'video/webm' });
+    showExportDone();
+    btn.textContent = 'Saving...';
+    try {
+      const r = await saveToPhotos(blob, 'COLDCLIPSVIDEO.' + ext);
+      if (r === 'saved') note('Saved. Find your video in Photos.');
+      else if (r === 'preview') note('Press and hold the video, then tap Save Video.');
+    } catch (e) {
+      note('Could not save the video. Please try again.');
+    }
+    btn.textContent = 'Export';
+    btn.disabled = !clips.length;
+  }
+}
+$('exp').onclick = exportVideo;
+
+// Overlay: one photo or video layer on top of the clip, shown in the preview and in export
+const ovWrap = $('ovWrap'), ovImg = $('ovImg'), ovVid = $('ovVid');
+let overlay = null;
+function setOverlay(f) {
+  const isImg = f.type.startsWith('image/') || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name);
+  const url = URL.createObjectURL(f);
+  overlay = { name: f.name, url, type: isImg ? 'image' : 'video', scale: overlay ? overlay.scale : 40, crop: 'orig', cx: 0.5, cy: 0.5, start: 0, len: total() || 3 };
+  ovImg.hidden = !isImg; ovVid.hidden = isImg;
+  if (isImg) { ovImg.src = url; }
+  else { ovVid.muted = true; ovVid.src = url; ovVid.load(); ovVid.currentTime = t; }
+  ovWrap.hidden = false;
+  ovWrap.style.width = overlay.scale + '%';
+  applyOvCrop();
+  setSlider($('e-ov'), overlay.scale);
+  $('ovName').textContent = 'OVERLAY';
+  $('ovRemove').hidden = false;
+  renderOvBlock();
+  note('Overlay added. Drag its block on the Overlay row to move it, or its right edge to change its length.');
+}
+// Fade in and fade out of the overlay: 0.5 seconds each, measured from its start and end on the timeline
+const FADE = 0.5;
+const ANIMS = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Fade in and out'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out']];
+function ovAlpha(o, tt) {
+  const k = o.anim || 'none';
+  let a = 1;
+  if (k === 'fadeIn' || k === 'fadeBoth') a = Math.min(a, (tt - o.start) / FADE);
+  if (k === 'fadeOut' || k === 'fadeBoth') a = Math.min(a, (o.start + o.len - tt) / FADE);
+  return clamp(a, 0, 1);
+}
+// Shake effect: one bar on the timeline. While the bar covers the picture, the whole picture sways gently
+let shake = null; // { start, len } in timeline seconds
+const SHAKE_EDGE = 0.3; // the sway eases in and out over this many seconds
+// The bar's motion at timeline second tt: a smooth jitter around the picture's place, with no zoom and no blur.
+// dx and dy are shares of the stage width. Two slow waves per axis at uneven speeds keep it from looking mechanical.
+function jitterAt(tt) {
+  return {
+    x: (Math.sin(2 * Math.PI * 2.9 * tt) + 0.5 * Math.sin(2 * Math.PI * 5.3 * tt + 1.1)) / 1.5,
+    y: (Math.sin(2 * Math.PI * 2.3 * tt + 0.7) + 0.5 * Math.sin(2 * Math.PI * 4.1 * tt + 2)) / 1.5
+  };
+}
+function shakeFx(tt) {
+  if (!shake || tt < shake.start || tt >= shake.start + shake.len) return { dx: 0, dy: 0 };
+  const local = tt - shake.start;
+  const env = Math.min(1, local / SHAKE_EDGE, (shake.len - local) / SHAKE_EDGE);
+  const k = (shake.amt ?? 100) / 100; // strength: 100% is the default, 0% is still, 200% is twice as hard
+  const j = jitterAt(local);
+  return { dx: j.x * 0.015 * env * k, dy: j.y * 0.01 * env * k };
+}
+// The same motion as a CSS transform for the preview, in pixels of the stage so every layer moves together
+function shakeCss() {
+  const sh = shakeFx(t);
+  if (!sh.dx && !sh.dy) return '';
+  const W = stage.clientWidth;
+  return `translate(${(sh.dx * W).toFixed(2)}px, ${(sh.dy * W).toFixed(2)}px) `;
+}
+function renderShake() {
+  $('shakeRowWrap').hidden = !shake;
+  if (!shake) return;
+  const W = $('shakeRow').clientWidth, T = Math.max(total(), 0.001);
+  const left = clamp(shake.start / T, 0, 1) * W;
+  const width = Math.max(44, Math.min(shake.len / T * W, W - left)); // 18px handle + 26px body to grab
+  const block = $('shakeBlock');
+  block.style.left = left + 'px';
+  block.style.width = width + 'px';
+  // The name sits inside the bar when it fits; otherwise beside it (left of the bar near the end of the timeline)
+  const fits = $('shakeLabel').offsetWidth + 30 <= width;
+  block.classList.toggle('out', !fits);
+  block.classList.toggle('left', !fits && left > W * 0.6);
+}
+function addShake() {
+  if (!clips.length) { note('Add a video or photo first.'); return; }
+  if (shake) { note('The shake is already on the timeline. Tap its bar to move or delete it.'); return; }
+  const T = total();
+  const len = Math.min(2, T);
+  shake = { start: clamp(t, 0, Math.max(0, T - len)), len, amt: 100 };
+  renderShake();
+  note('Shake added. Drag its bar to move it, or drag its right edge to make it longer or shorter.');
+}
+let shakeMove = null;
+$('shakeBlock').addEventListener('pointerdown', e => {
+  if (!shake) return;
+  e.stopPropagation();
+  shakeMove = { mode: e.target.id === 'shakeHandle' ? 'len' : 'move', x: e.clientX, start: shake.start, len: shake.len, moved: false };
+  $('shakeBlock').setPointerCapture(e.pointerId);
+});
+$('shakeBlock').addEventListener('pointermove', e => {
+  if (!shakeMove || !shake) return;
+  if (Math.abs(e.clientX - shakeMove.x) > 6) shakeMove.moved = true;
+  const W = $('shakeRow').clientWidth || 1, T = Math.max(total(), 0.001);
+  const ds = (e.clientX - shakeMove.x) / W * T;
+  if (shakeMove.mode === 'move') shake.start = clamp(shakeMove.start + ds, 0, Math.max(0, T - 0.2));
+  else shake.len = clamp(shakeMove.len + ds, 0.6, Math.max(0.6, T - shake.start));
+  renderShake();
+});
+$('shakeBlock').addEventListener('pointerup', () => {
+  if (shakeMove && !shakeMove.moved) setBar('shake'); // a tap (not a drag) opens the shake buttons
+  shakeMove = null;
+});
+$('shakeBlock').addEventListener('pointercancel', () => { shakeMove = null; });
+$('shakeBack').onclick = () => setBar(false);
+$('shakeDel').onclick = () => { shake = null; renderShake(); setBar(false); note('Shake removed.'); };
+// Edit: how hard the shake is (0% still, 100% the default, 200% twice as hard)
+$('shakeEdit').onclick = () => {
+  if (!shake) return;
+  setBar('shakeEdit');
+  setSlider($('e-shake'), shake.amt ?? 100);
+  $('shakeVal').textContent = (shake.amt ?? 100) + '%';
+};
+bindSlider($('e-shake'), v => {
+  if (!shake) return;
+  shake.amt = v;
+  $('shakeVal').textContent = v + '%';
+});
+$('shakeEditBack').onclick = () => setBar('shake');
+// Effects row: one square tile per effect. Each tile has a little frame that loops the effect so you can see it
+const FX_TILES = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Both fades'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['shake', 'Shake']];
+const FX_FRAME = '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-5 3.5 3.5 2.5-2.5 5 5"/>';
+function renderFx() {
+  const c = clips.find(x => x.id === selId);
+  const row = $('fxActs');
+  row.querySelectorAll('.fxTile').forEach(b => b.remove());
+  for (const [id, name] of FX_TILES) {
+    const b = document.createElement('button');
+    b.className = 'fxTile';
+    b.dataset.fx = id;
+    const on = id === 'shake' ? !!shake : !!c && (c.anim || 'none') === id;
+    if (on) b.classList.add('on');
+    b.innerHTML = `<span class="fxPic fx-${id}"><svg viewBox="0 0 24 24">${FX_FRAME}${id === 'none' ? '<path d="M4 4l16 16"/>' : ''}</svg></span><span class="fxName">${name}</span>`;
+    row.appendChild(b);
+  }
+}
+$('fxActs').addEventListener('click', e => {
+  const b = e.target.closest('.fxTile');
+  if (!b) return;
+  const id = b.dataset.fx;
+  if (id === 'shake') {
+    if (shake) { shake = null; renderShake(); note('Shake removed.'); }
+    else addShake();
+  } else {
+    const c = clips.find(x => x.id === selId);
+    if (!c) { note('Tap a clip first, then pick its effect.'); return; }
+    c.anim = id;
+    note(id === 'none' ? 'Effect removed from the clip.' : 'Effect added to the clip.');
+  }
+  renderFx();
+});
+$('fxBack').onclick = () => setBar(selId && clips.some(c => c.id === selId) ? 'clip' : false);
+// Transition row: one square tile per transition, shown when a cut's button is tapped
+const TRANS_TILES = [['none', 'None'], ['fade', 'Fade'], ['zoom', 'Zoom'], ['slide', 'Slide'], ['shake', 'Shake']];
+const TR_ICON = {
+  none: FX_FRAME + '<path d="M4 4l16 16"/>',
+  fade: '<rect x="3" y="5" width="10" height="14" rx="2.5" opacity=".45"/><rect x="11" y="5" width="10" height="14" rx="2.5"/>',
+  zoom: '<rect x="7.5" y="7.5" width="9" height="9" rx="2"/><path d="M3.5 9V4.5H8M20.5 9V4.5H16M3.5 15v4.5H8M20.5 15v4.5H16"/>',
+  slide: '<rect x="8" y="5" width="13" height="14" rx="2.5"/><path d="M2.5 12h4M4.5 10l-2 2 2 2"/>',
+  shake: '<rect x="8" y="7" width="13" height="10" rx="2"/><path d="M2.5 9h4M2 12h4.5M2.5 15h4"/>'
+};
+let transAt = null;
+function openTrans(i) {
+  transAt = i;
+  setBar('trans');
+  renderTrans();
+  note('Pick how this cut changes. None keeps a plain cut.');
+}
+function renderTrans() {
+  const row = $('transActs');
+  row.querySelectorAll('.fxTile').forEach(b => b.remove());
+  const now = clips[transAt] && clips[transAt].trans ? clips[transAt].trans.type : 'none';
+  for (const [id, name] of TRANS_TILES) {
+    const b = document.createElement('button');
+    b.className = 'fxTile tr-' + id + (id === now ? ' on' : '');
+    b.dataset.tr = id;
+    b.innerHTML = `<span class="fxPic"><svg viewBox="0 0 24 24">${TR_ICON[id]}</svg></span><span class="fxName">${name}</span>`;
+    row.appendChild(b);
+  }
+}
+$('transActs').addEventListener('click', e => {
+  const b = e.target.closest('.fxTile');
+  if (!b || transAt === null || !clips[transAt]) return;
+  const id = b.dataset.tr;
+  clips[transAt].trans = id === 'none' ? null : { type: id };
+  renderCards(); renderTrans();
+  note(id === 'none' ? 'Plain cut.' : 'Transition added at the cut.');
+});
+$('transBack').onclick = () => { transAt = null; setBar(false); };
+// Size multiplier for the zoom effects: grows from or shrinks to half size
+function ovScale(o, tt) {
+  const k = o.anim || 'none';
+  let s = 1;
+  if (k === 'zoomIn') s = Math.min(s, 0.5 + 0.5 * (tt - o.start) / FADE);
+  if (k === 'zoomOut') s = Math.min(s, 0.5 + 0.5 * (o.start + o.len - tt) / FADE);
+  return clamp(s, 0.5, 1);
+}
+// Show the overlay only during its own block on the timeline, and keep an overlay video in step with it
+function syncOverlay() {
+  if (!overlay) return;
+  const on = t >= overlay.start && t < overlay.start + overlay.len;
+  ovWrap.hidden = !on;
+  ovWrap.style.opacity = on ? ovAlpha(overlay, t) : 1;
+  ovWrap.style.transform = `${shakeCss()}translate(-50%,-50%) scale(${on ? ovScale(overlay, t) : 1})`;
+  if (overlay.type !== 'video') return;
+  if (!on) { if (!ovVid.paused) ovVid.pause(); return; }
+  const local = Math.max(0, t - overlay.start);
+  if (playing) {
+    if (ovVid.paused) ovVid.play().catch(() => {});
+    if (Math.abs(ovVid.currentTime - local) > 0.3) ovVid.currentTime = local;
+  } else {
+    if (!ovVid.paused) ovVid.pause();
+    if (Math.abs(ovVid.currentTime - local) > 0.2) ovVid.currentTime = local;
+  }
+}
+// Draw the overlay block on the Overlay row, at its start and length on the timeline
+// The overlay card shows only the Add overlay button until an overlay exists
+function syncOvCard() {
+  const has = !!overlay;
+  $('ovSizeRow').hidden = !has;
+  $('cropRow').hidden = !has;
+  $('ovHead').hidden = !has;
+}
+syncOvCard();
+function renderOvBlock() {
+  syncOvCard();
+  const blk = $('ovBlock');
+  $('ovRowWrap').hidden = !overlay; // the Overlay row only shows when there is an overlay
+  if (!overlay) { blk.hidden = true; $('ovText').hidden = false; return; }
+  $('ovText').hidden = true; blk.hidden = false;
+  const W = $('ovRow').clientWidth, T = Math.max(total(), 0.001);
+  const left = clamp(overlay.start / T, 0, 1) * W;
+  const width = Math.max(60, Math.min(overlay.len / T * W, W - left));
+  blk.style.left = left + 'px';
+  blk.style.width = width + 'px';
+  $('ovLabel').textContent = 'OVERLAY';
+}
+let ovMove = null;
+$('ovBlock').addEventListener('pointerdown', e => {
+  if (!overlay) return;
+  e.stopPropagation();
+  ovMove = { mode: e.target.id === 'ovHandle' ? 'len' : 'move', x: e.clientX, start: overlay.start, len: overlay.len, moved: false };
+  $('ovBlock').setPointerCapture(e.pointerId);
+});
+$('ovBlock').addEventListener('pointermove', e => {
+  if (!ovMove || !overlay) return;
+  if (Math.abs(e.clientX - ovMove.x) > 6) ovMove.moved = true;
+  const W = $('ovRow').clientWidth || 1, T = Math.max(total(), 0.001);
+  const ds = (e.clientX - ovMove.x) / W * T;
+  if (ovMove.mode === 'move') overlay.start = clamp(ovMove.start + ds, 0, Math.max(0, T - 0.2));
+  else overlay.len = clamp(ovMove.len + ds, 0.5, Math.max(0.5, T - overlay.start));
+  renderOvBlock(); syncOverlay();
+});
+const endOvMove = () => { ovMove = null; };
+$('ovBlock').addEventListener('pointerup', () => {
+  if (ovMove && !ovMove.moved) showOvActs(); // a tap (not a drag) opens the overlay buttons
+  ovMove = null;
+});
+$('ovBlock').addEventListener('pointercancel', endOvMove);
+
+// Overlay buttons row: replaces the normal toolbar while an overlay is selected
+const mainTabs = $('mainTabs'), ovActs = $('ovActs');
+// Bottom bar: true = overlay buttons, false = normal toolbar, 'clip' = buttons for a tapped clip
+let clipMode = false;
+function setBar(show) {
+  const mode = show === true ? 'ov' : show === false ? 'main' : show;
+  clipMode = mode === 'clip';
+  if (mode === 'clip') { const c = clips.find(x => x.id === selId); $('clipVol').hidden = !c || c.type !== 'video'; }
+  const rows = { main: mainTabs, ov: ovActs, clip: $('clipActs'), audio: $('audioActs'), vol: $('volActs'), shake: $('shakeActs'), shakeEdit: $('shakeEditActs'), fx: $('fxActs'), trans: $('transActs') };
+  for (const k in rows) rows[k].style.setProperty('display', k === mode ? 'flex' : 'none', 'important');
+}
+function showOvActs() {
+  $('p-overlay').hidden = true;
+  setBar(true);
+  note(overlay ? 'For now you can add only one overlay. Delete it to add a different one.' : 'For now you can add one overlay.');
+}
+$('ovBack').onclick = () => setBar(false);
+// Clip row: Sound opens the audio panel, Delete removes the clip, Effects opens the color panel
+$('clipBack').onclick = () => { selId = null; setBar(false); renderCards(); };
+$('clipSound').onclick = () => { setBar(false); document.querySelector('#mainTabs button[data-tab="audio"]').click(); };
+$('clipDel').onclick = () => { setBar(false); $('delSel').click(); };
+$('clipFx').onclick = () => { setBar(false); document.querySelector('#mainTabs button[data-tab="filters"]').click(); };
+// Volume: 0 to 100% for the selected video clip; it changes the preview and the export
+$('clipVol').onclick = () => {
+  const c = clips.find(x => x.id === selId);
+  if (!c || c.type !== 'video') return;
+  setBar('vol');
+  setSlider($('e-vol'), c.vol ?? 100);
+  $('volVal').textContent = (c.vol ?? 100) + '%';
+};
+bindSlider($('e-vol'), v => {
+  const c = clips.find(x => x.id === selId);
+  if (!c) return;
+  c.vol = v;
+  $('volVal').textContent = v + '%';
+  applyPreviewVolume();
+});
+$('volBack').onclick = () => { selId = null; setBar(false); renderCards(); };
+$('clipAnim').onclick = () => {
+  const c = clips.find(x => x.id === selId);
+  if (!c) return;
+  setBar(false);
+  animFor = 'clip';
+  pendingAnim = c.anim || 'none';
+  renderAnimList();
+  $('animScreen').hidden = false;
+};
+// A tap outside the timeline and its buttons leaves the clip row and clears the clip selection
+document.addEventListener('pointerdown', e => {
+  if (!clipMode) return;
+  // The path is fixed when the tap starts, so it still shows the timeline even if the tapped clip is redrawn
+  if (e.composedPath().some(n => n.id === 'tl' || n.id === 'clipActs' || n.id === 'selActs')) return;
+  selId = null;
+  setBar(false);
+  renderCards();
+});
+$('ovAddAct').onclick = () => {
+  if (overlay) { note('For now you can add only one overlay. Delete it to add a different one.'); return; }
+  setBar(false);
+  $('p-overlay').hidden = false;
+  document.querySelectorAll('#mainTabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'overlay'));
+};
+$('ovDel').onclick = () => { $('ovRemove').click(); setBar(false); };
+$('ovEditAct').onclick = () => {
+  setBar(false);
+  $('p-overlay').hidden = false;
+  document.querySelectorAll('#mainTabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === 'overlay'));
+};
+// Animations screen: pick one effect (checkmark shows it), then tap the check button to keep it
+const CHECK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let pendingAnim = 'none', animFor = 'overlay';
+function renderAnimList() {
+  const list = $('animList');
+  list.innerHTML = '';
+  ANIMS.forEach(([key, label]) => {
+    const b = document.createElement('button');
+    b.className = 'animRow' + (pendingAnim === key ? ' on' : '');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const check = document.createElement('span');
+    check.className = 'animCheck';
+    if (pendingAnim === key) check.innerHTML = CHECK_SVG;
+    b.append(name, check);
+    b.onclick = () => { pendingAnim = key; renderAnimList(); };
+    list.appendChild(b);
+  });
+}
+$('ovAnimAct').onclick = () => {
+  animFor = 'overlay';
+  setBar(false);
+  $('p-overlay').hidden = true;
+  pendingAnim = overlay ? (overlay.anim || 'none') : 'none';
+  renderAnimList();
+  $('animScreen').hidden = false;
+};
+$('animBack').onclick = () => finishAnim(false);
+$('animOk').onclick = () => finishAnim(true);
+// Leaves the Animations screen. OK keeps the picked effect on the clip or overlay it was opened for
+function finishAnim(keep) {
+  $('animScreen').hidden = true;
+  if (animFor === 'clip') {
+    const c = clips.find(x => x.id === selId);
+    if (keep && c) { c.anim = pendingAnim; note(pendingAnim === 'none' ? 'Animation removed.' : 'Animation added.'); }
+    selId = null;
+    renderCards();
+    return;
+  }
+  if (keep && overlay) { overlay.anim = pendingAnim; syncOverlay(); note(pendingAnim === 'none' ? 'Animation removed.' : 'Animation added.'); }
+}
+bindSlider($('e-ov'), v => { if (overlay) { overlay.scale = v; ovWrap.style.width = v + '%'; } });
+$('ovFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (f) setOverlay(f);
+});
+$('ovRemove').onclick = () => {
+  overlay = null;
+  ovVid.pause(); ovVid.removeAttribute('src'); ovVid.load();
+  ovImg.removeAttribute('src');
+  ovWrap.hidden = true;
+  $('ovRemove').hidden = true;
+  $('ovName').textContent = 'No overlay yet';
+  renderOvBlock();
+  note('Overlay removed.');
+};
+
+// Crop presets and drag-to-reposition. The crop shows the same part of the photo or video in the preview and in export.
+const CROPS = { orig: null, '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, '9:16': 9 / 16 };
+function applyOvCrop() {
+  if (!overlay) return;
+  const r = CROPS[overlay.crop];
+  ovWrap.style.aspectRatio = r ? String(r) : 'auto';
+  for (const el of [ovImg, ovVid]) {
+    el.style.objectFit = r ? 'cover' : 'contain';
+    el.style.objectPosition = `${overlay.cx * 100}% ${overlay.cy * 100}%`;
+    el.style.height = r ? '100%' : 'auto';
+  }
+  document.querySelectorAll('[data-crop]').forEach(b => b.classList.toggle('on', b.dataset.crop === overlay.crop));
+}
+document.querySelectorAll('[data-crop]').forEach(b => b.onclick = () => {
+  if (!overlay) return;
+  overlay.crop = b.dataset.crop;
+  applyOvCrop();
+});
+let ovDrag = null;
+ovWrap.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (!overlay || overlay.crop === 'orig') return;
+  ovDrag = { x: e.clientX, y: e.clientY, cx: overlay.cx, cy: overlay.cy };
+  ovWrap.setPointerCapture(e.pointerId);
+});
+ovWrap.addEventListener('pointermove', e => {
+  if (!ovDrag || !overlay) return;
+  const r = ovWrap.getBoundingClientRect();
+  overlay.cx = clamp(ovDrag.cx - (e.clientX - ovDrag.x) / r.width, 0, 1);
+  overlay.cy = clamp(ovDrag.cy - (e.clientY - ovDrag.y) / r.height, 0, 1);
+  applyOvCrop();
+});
+const endOvDrag = () => { ovDrag = null; };
+ovWrap.addEventListener('pointerup', endOvDrag);
+ovWrap.addEventListener('pointercancel', endOvDrag);
+
+// Text titles: tap the Text button to add one; tap a title to type in it; drag it to move it.
+// A title's place and size are shares of the output frame, so the preview and the export match.
+const txtFrame = $('txtFrame'), txtInput = $('txtInput'), pText = $('p-text');
+let texts = [], selText = null, txtDrag = null, txtWasMoved = false, txtSeq = 0, frameAr = 16 / 9, frameFor = null;
+const selTx = () => texts.find(x => x.id === selText) || null;
+// The frame has the output's shape: the first clip's shape, kept within the export's limits
+function refreshFrameAr() {
+  if (!clips.length || frameFor === clips[0].id) return;
+  frameFor = clips[0].id;
+  probeSize(clips[0]).then(sz => {
+    if (!sz || !(sz[0] > 0) || !(sz[1] > 0)) return;
+    let w = sz[0], h = sz[1];
+    if (clips[0].adj.r % 180 === 90) [w, h] = [h, w];
+    frameAr = clamp(w / h, 9 / 16, 16 / 9);
+    layoutTexts();
+  });
+}
+// Place the frame over the picture, and every title inside it
+function layoutTexts() {
+  refreshFrameAr();
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const fw = Math.min(W, H * frameAr), fh = fw / frameAr;
+  Object.assign(txtFrame.style, { left: (W - fw) / 2 + 'px', top: (H - fh) / 2 + 'px', width: fw + 'px', height: fh + 'px' });
+  for (const el of txtFrame.children) {
+    const tx = texts.find(x => x.id === el.dataset.id);
+    if (!tx) continue;
+    const px = tx.size / 100 * fw;
+    el.textContent = tx.text || ' ';
+    el.classList.toggle('on', tx.id === selText);
+    el.style.left = (tx.cx * 100) + '%';
+    el.style.top = (tx.cy * 100) + '%';
+    el.style.fontSize = px + 'px';
+    el.style.webkitTextStroke = (px * 0.05).toFixed(2) + 'px rgba(0,0,0,.85)';
+  }
+}
+function renderTexts() {
+  txtFrame.textContent = '';
+  for (const tx of texts) {
+    const el = document.createElement('div');
+    el.className = 'txtItem';
+    el.dataset.id = tx.id;
+    el.addEventListener('pointerdown', e => txtDown(e, tx.id));
+    el.addEventListener('pointermove', txtMove);
+    el.addEventListener('pointerup', () => { txtDrag = null; });
+    el.addEventListener('pointercancel', () => { txtDrag = null; });
+    el.addEventListener('click', () => { if (!txtWasMoved) openText(tx.id, true); }); // a tap opens the editor
+    txtFrame.appendChild(el);
+  }
+  layoutTexts();
+}
+function addText() {
+  if (!clips.length) { note('Add a clip first, then add text.'); return; }
+  const k = texts.length % 4;
+  texts.push({ id: 'tx' + (++txtSeq), text: 'Your text', cx: 0.5, cy: 0.5 + (k - 1.5) * 0.12, size: 7 });
+  for (const n of ['adjust', 'speed', 'clip', 'overlay']) $('p-' + n).hidden = true;
+  setBar(false);
+  renderTexts();
+  openText(texts[texts.length - 1].id, true);
+  note('Tap the text to type. Drag it to move it.');
+}
+function openText(id, focus) {
+  const tx = texts.find(x => x.id === id);
+  if (!tx) return;
+  selText = id;
+  for (const n of ['adjust', 'speed', 'clip', 'overlay']) $('p-' + n).hidden = true;
+  pText.hidden = false;
+  txtInput.value = tx.text;
+  setSlider($('e-txt'), tx.size);
+  layoutTexts();
+  if (focus) { txtInput.focus(); txtInput.select(); }
+}
+function closeText() {
+  if (pText.hidden) return;
+  pText.hidden = true;
+  selText = null;
+  txtInput.blur();
+  layoutTexts();
+}
+function txtDown(e, id) {
+  e.stopPropagation(); // the picture underneath does not scrub
+  const tx = texts.find(x => x.id === id);
+  if (!tx) return;
+  txtDrag = { id, x: e.clientX, y: e.clientY, cx: tx.cx, cy: tx.cy };
+  txtWasMoved = false;
+  e.currentTarget.setPointerCapture(e.pointerId);
+}
+function txtMove(e) {
+  if (!txtDrag) return;
+  const dx = e.clientX - txtDrag.x, dy = e.clientY - txtDrag.y;
+  if (!txtWasMoved && Math.hypot(dx, dy) < 6) return; // a small wobble is still a tap
+  txtWasMoved = true;
+  const tx = texts.find(x => x.id === txtDrag.id);
+  if (!tx) return;
+  tx.cx = clamp(txtDrag.cx + dx / txtFrame.clientWidth, 0, 1);
+  tx.cy = clamp(txtDrag.cy + dy / txtFrame.clientHeight, 0, 1);
+  layoutTexts();
+}
+txtInput.addEventListener('input', () => { const tx = selTx(); if (!tx) return; tx.text = txtInput.value; layoutTexts(); });
+txtInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeText(); } });
+bindSlider($('e-txt'), v => { const tx = selTx(); if (tx) { tx.size = v; layoutTexts(); } });
+$('txtDone').onclick = closeText;
+$('txtDelete').onclick = () => {
+  texts = texts.filter(x => x.id !== selText);
+  selText = null;
+  pText.hidden = true;
+  txtInput.blur();
+  renderTexts();
+  note('Text removed.');
+};
+window.addEventListener('resize', layoutTexts);
+if ('ResizeObserver' in window) new ResizeObserver(() => layoutTexts()).observe(stage);
+
+$('ovDone').onclick = () => {
+  $('p-overlay').hidden = true;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
+};
+
+// Audio: one sound track, pulled out of a video from your photos. It plays under the video and is included in export
+const aud = new Audio(); aud.preload = 'auto';
+let track = null;
+function renderAudioRow() {
+  $('audioWrap').hidden = !track; // the Audio row only shows when a sound is added
+  $('audioRow').textContent = track ? '♪ ' + track.name : 'Tap Audio to add a sound';
+  $('aRemove').hidden = !track;
+}
+function syncAudio() {
+  if (!track) return;
+  if (playing) {
+    if (aud.paused) aud.play().catch(() => {});
+    if (Math.abs(aud.currentTime - t) > 0.3) aud.currentTime = t;
+  } else {
+    if (!aud.paused) aud.pause();
+    if (Math.abs(aud.currentTime - t) > 0.2) aud.currentTime = t;
+  }
+}
+// The video's sound, decoded and saved as a WAV file that the audio track can play
+function wavBlob(buf) {
+  const ch = Math.min(2, buf.numberOfChannels), sr = buf.sampleRate, n = buf.length;
+  const bytes = n * ch * 2;
+  const dv = new DataView(new ArrayBuffer(44 + bytes));
+  const put = (at, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(at + i, str.charCodeAt(i)); };
+  put(0, 'RIFF'); dv.setUint32(4, 36 + bytes, true); put(8, 'WAVE');
+  put(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
+  put(36, 'data'); dv.setUint32(40, bytes, true);
+  const chans = [];
+  for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+  let at = 44;
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < ch; c++) {
+      const x = Math.max(-1, Math.min(1, chans[c][i]));
+      dv.setInt16(at, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+      at += 2;
+    }
+  }
+  return new Blob([dv], { type: 'audio/wav' });
+}
+async function soundOf(file) {
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  try {
+    const data = await file.arrayBuffer();
+    const buf = await new Promise((res, rej) => {
+      const pr = ac.decodeAudioData(data, res, rej);
+      if (pr && pr.catch) pr.catch(() => {}); // the failure is handled by the rejection above
+    });
+    if (!buf.numberOfChannels || !buf.length) throw new Error('no sound');
+    return wavBlob(buf);
+  } finally {
+    ac.close().catch(() => {});
+  }
+}
+$('extractFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  if (!/^video\//.test(f.type) && !/\.(mp4|m4v|mov|webm|3gp)$/i.test(f.name)) {
+    note('Only videos can be used. Pick a video from your photos.');
+    return;
+  }
+  $('audioExtract').disabled = true;
+  note('Extracting the sound...');
+  try {
+    const blob = await soundOf(f);
+    if (track) URL.revokeObjectURL(track.url);
+    track = { name: f.name.replace(/\.[^.]+$/, '') || 'Video sound', url: URL.createObjectURL(blob) };
+    aud.src = track.url; aud.load();
+    aud.currentTime = t;
+    renderAudioRow();
+    note('Sound extracted. It plays with your video and is included in export.');
+  } catch (err) {
+    renderAudioRow();
+    note('Could not get the sound from this video. Try another video.');
+  } finally {
+    $('audioExtract').disabled = false;
+  }
+});
+$('audioExtract').onclick = () => $('extractFile').click();
+$('audioBack').onclick = () => setBar(false);
+$('aRemove').onclick = () => {
+  if (track) URL.revokeObjectURL(track.url);
+  track = null; aud.pause(); aud.removeAttribute('src'); aud.load();
+  renderAudioRow(); note('Sound removed.');
+};
+renderAudioRow();
+
+// Projects and home
+function renderRecent() {
+  showDeluxeAsk();
+  const list = $('recentList');
+  list.innerHTML = '';
+  $('projCount').textContent = projects.length ? projects.length + (projects.length === 1 ? ' project' : ' projects') : '';
+  $('projCount').hidden = !projects.length;
+  if (!projects.length) { list.innerHTML = '<div class="hm-empty">No projects yet. Tap New project to start.</div>'; return; }
+  const box = document.createElement('div');
+  box.className = 'hm-list';
+  list.appendChild(box);
+  projects.forEach(p => {
+    const b = document.createElement('button');
+    b.className = 'hm-row';
+    b.innerHTML = '<span class="hm-thumb"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="hm-meta"><b></b><small>Tap to edit · Hold to rename</small></span><span class="hm-chev" aria-hidden="true">›</span>';
+    b.querySelector('b').textContent = p.name;
+    b.onclick = () => { if (skipClick) { skipClick = false; return; } curProject = p; openStudio(); };
+    b.addEventListener('pointerdown', () => {
+      skipClick = false;
+      pressTimer = setTimeout(() => { skipClick = true; openPMenu(p); }, 500);
+    });
+    const stop = () => clearTimeout(pressTimer);
+    b.addEventListener('pointerup', stop);
+    b.addEventListener('pointerleave', stop);
+    b.addEventListener('pointercancel', stop);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    box.appendChild(b);
+  });
+}
+// Deluxe question: now and then on Home, ask if the person wants to buy Deluxe. Asks at most once every three days.
+// Deluxe cannot be bought yet, so "Tell me more" says so. The first visit only starts the timer.
+const DELUXE_GAP = 3 * 24 * 3600 * 1000;
+const DELUXE_TEXT = 'Deluxe is an AI that makes edits for you, plus extra features. It\'s $9.99 a month.';
+function rememberDeluxeAsk() { keep('cc-deluxe-asked', String(Date.now())); }
+function showDeluxeAsk() {
+  if (hasDeluxe()) { $('deluxeAsk').hidden = true; return; } // Deluxe users never get asked to buy it
+  const last = saved('cc-deluxe-asked');
+  if (last === null) { rememberDeluxeAsk(); $('deluxeAsk').hidden = true; return; }
+  const due = Date.now() - Number(last) >= DELUXE_GAP;
+  $('deluxeAsk').hidden = !due;
+  if (due) {
+    $('dxText').textContent = DELUXE_TEXT;
+    $('dxMore').hidden = false;
+    $('dxLater').textContent = 'Not now';
+  }
+}
+$('dxMore').onclick = () => {
+  $('dxText').textContent = "Deluxe isn't available to buy yet. When it is, it will cost $9.99 a month and add an AI that makes edits for you and extra features.";
+  $('dxMore').hidden = true;
+  $('dxLater').textContent = 'Close';
+  rememberDeluxeAsk();
+};
+$('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
+// Who has Deluxe. Right now that is the app's owner, free. Paid Deluxe subscribers will count here once billing exists.
+function hasDeluxe() { return appOwner; }
+
+// AI edits (Deluxe only). The AI reads the timeline as numbers and replies with edits this app can make.
+// Nothing changes until Apply. Undo brings back the timeline from before the last Apply.
+const AI_SPEEDS = [0.25, 0.5, 1, 2, 4];
+const AI_TRANS = ['none', 'fade', 'zoom', 'slide', 'shake'];
+let aiPlan = [];   // checked actions waiting for Apply
+let aiUndo = null; // the timeline from before the last Apply
+let aiLast = null; // the last exchange, so a follow-up such as "now make it slower" knows what came before
+
+function aiOpen() {
+  if (!hasDeluxe()) return;
+  $('aiSheet').hidden = false;
+  $('aiBody').hidden = false;
+  $('aiInput').value = ''; // a request that was sent is never left in the box
+  $('aiReply').hidden = true;
+  aiShowPlan(null);
+  $('aiUndoRow').hidden = !aiUndo;
+  $('aiInput').focus();
+}
+function aiClose() { $('aiSheet').hidden = true; aiPlan = []; }
+function aiSay(msg) { const r = $('aiReply'); r.textContent = msg; r.hidden = false; }
+function aiShowPlan(plan) {
+  aiPlan = plan || [];
+  const list = $('aiList');
+  list.textContent = '';
+  aiPlan.forEach(a => { const li = document.createElement('li'); li.textContent = a.text; list.appendChild(li); });
+  list.hidden = !aiPlan.length;
+  $('aiApplyRow').hidden = !aiPlan.length;
+}
+
+// The clip the playhead is in (the last clip if it is at the very end)
+function aiIndexAt(tt) {
+  for (let k = 0; k < clips.length; k++) if (tt < startOf(k) + dur(clips[k])) return k;
+  return Math.max(0, clips.length - 1);
+}
+function aiPrompt(request) {
+  const i = aiIndexAt(t);
+  const playhead = clips.length ? { clip: i + 1, secondsIntoClip: +clamp(t - startOf(i), 0, dur(clips[i])).toFixed(2) } : null;
+  const timeline = clips.map((c, k) => ({
+    clip: k + 1,
+    type: c.type,
+    startsAt: +startOf(k).toFixed(2),
+    seconds: +dur(c).toFixed(2),
+    speed: c.type === 'video' ? (c.speed || 1) : null,
+    brightness: c.adj.b, contrast: c.adj.c, color: c.adj.s, iceTint: c.adj.f,
+    volume: c.type === 'video' ? (c.vol ?? 100) : null,
+    transitionIntoClip: c.trans ? c.trans.type : 'none'
+  }));
+  const shakeNow = shake ? { startsAt: +shake.start.toFixed(2), seconds: +shake.len.toFixed(2), amount: shake.amt ?? 100 } : null;
+  return [
+    'You are the editing assistant inside ColdClips, a phone video editor. Work out the edit the person wants and propose it as actions.',
+    'Timeline, in order. Clip numbers start at 1. "startsAt" and "seconds" are on the whole timeline:',
+    JSON.stringify(timeline),
+    'Playhead (where the person is looking now): ' + JSON.stringify(playhead),
+    'Shake effect on the timeline now: ' + JSON.stringify(shakeNow),
+    aiLast
+      ? 'Previous request: ' + JSON.stringify(aiLast.request) + '\nYour reply to it: ' + JSON.stringify(aiLast.reply) + '\nChanges that were applied: ' + JSON.stringify(aiLast.changes)
+      : 'There is no previous request.',
+    'The person now asks: ' + JSON.stringify(request),
+    'Read "here", "now" and "this" as the playhead. Read "the first clip" and similar as clip numbers. If the request is unclear, ask one short question in the reply and return an empty list.',
+    'Reply with only a JSON object, no other text: {"reply": "one or two short sentences for the person", "actions": [ ... ]}',
+    'Actions you may use. Leave out any you do not need. "from", "to", "at" and "len" are seconds counted from the start of that clip as it is now:',
+    '{"do":"speed","clip":N,"speed":0.25 or 0.5 or 1 or 2 or 4}  (video clips only)',
+    '{"do":"adjust","clip":N,"brightness":50 to 150,"contrast":50 to 150,"color":0 to 200,"iceTint":0 to 100}  (only the ones to change)',
+    '{"do":"volume","clip":N,"volume":0 to 200}  (video clips only; 0 is silent)',
+    '{"do":"transition","clip":N,"type":"none" or "fade" or "zoom" or "slide" or "shake"}  (the cut into clip N; N must be 2 or more)',
+    '{"do":"trim","clip":N,"from":seconds,"to":seconds}  (keep only that part of clip N; at least 0.3 seconds)',
+    '{"do":"split","clip":N,"at":seconds}  (cut clip N in two at that point)',
+    '{"do":"delete","clip":N}  (remove clip N)',
+    '{"do":"shake","clip":N,"at":seconds,"len":0.6 to 10,"amount":0 to 200}  (one shake; it replaces the shake already there)',
+    'Use only clip numbers from the timeline. Do not invent clips or effects. Leave out the actions for anything these cannot do, and say so in the reply.'
+  ].join('\n');
+}
+
+// Keep only the actions the app can make, each tied to the clip object it changes. Times are kept as source seconds,
+// so a speed change in the same plan does not move them.
+const aiNum = (v, lo, hi) => { if (v === null || v === undefined || v === '') return null; const k = Number(v); return isFinite(k) ? Math.min(hi, Math.max(lo, k)) : null; };
+function aiCheck(x) {
+  if (!x || typeof x !== 'object') return null;
+  const n = Math.round(Number(x.clip));
+  const c = clips[n - 1];
+  if (!c) return null;
+  const vid = c.type === 'video';
+  const sp = vid ? (c.speed || 1) : 1;
+  const len = dur(c);
+  if (x.do === 'speed') {
+    const s = Number(x.speed);
+    return vid && AI_SPEEDS.includes(s) ? { do: 'speed', c, speed: s, text: `Clip ${n}: ${s}x speed` } : null;
+  }
+  if (x.do === 'adjust') {
+    const set = {}, parts = [];
+    [['brightness', 'b', 50, 150], ['contrast', 'c', 50, 150], ['color', 's', 0, 200], ['iceTint', 'f', 0, 100]].forEach(([name, k, lo, hi]) => {
+      const v = aiNum(x[name], lo, hi);
+      if (v !== null) { set[k] = Math.round(v); parts.push(`${name} ${Math.round(v)}`); }
+    });
+    return parts.length ? { do: 'adjust', c, set, text: `Clip ${n}: ${parts.join(', ')}` } : null;
+  }
+  if (x.do === 'volume') {
+    const v = aiNum(x.volume, 0, 200);
+    return vid && v !== null ? { do: 'volume', c, v: Math.round(v), text: `Clip ${n}: volume ${Math.round(v)}%` } : null;
+  }
+  if (x.do === 'transition') {
+    return n >= 2 && AI_TRANS.includes(x.type) ? { do: 'transition', c, type: x.type, text: `Cut into clip ${n}: ${x.type === 'none' ? 'plain cut' : x.type}` } : null;
+  }
+  if (x.do === 'trim') {
+    const from = aiNum(x.from, 0, len), to = aiNum(x.to, 0, len);
+    if (from === null || to === null || to - from < 0.3 || (from < 0.01 && to > len - 0.01)) return null;
+    return { do: 'trim', c, in0: c.in, srcFrom: from * sp, srcTo: to * sp, text: `Clip ${n}: keep ${from.toFixed(1)} s to ${to.toFixed(1)} s` };
+  }
+  if (x.do === 'split') {
+    if (len < 0.3) return null;
+    const at = aiNum(x.at, 0.1, len - 0.1);
+    return at === null ? null : { do: 'split', c, srcAt: at * sp, text: `Split clip ${n} at ${at.toFixed(1)} s` };
+  }
+  if (x.do === 'delete') return { do: 'delete', c, text: `Delete clip ${n}` };
+  if (x.do === 'shake') {
+    if (len < 0.3) return null;
+    const at = aiNum(x.at, 0, len - 0.1), l = aiNum(x.len, 0.6, 10);
+    if (at === null || l === null) return null;
+    const amount = aiNum(x.amount, 0, 200);
+    const amt = amount === null ? 100 : Math.round(amount);
+    return { do: 'shake', c, srcAt: at * sp, srcLen: l * sp, amount: amt, text: `Shake in clip ${n} from ${at.toFixed(1)} s for ${l.toFixed(1)} s at ${amt}%` };
+  }
+  return null;
+}
+// Rules that keep a plan safe to apply: one trim, split or delete per clip (a trim beats a split), a deleted clip gets
+// no other changes, and only the last shake is kept. Looks are applied in order, so a later one wins.
+function aiTidy(list) {
+  const gone = new Set(list.filter(a => a.do === 'delete').map(a => a.c));
+  const trimmed = new Set(list.filter(a => a.do === 'trim').map(a => a.c));
+  const done = new Set();
+  const out = [];
+  let shake = null;
+  for (const a of list) {
+    if (a.do !== 'delete' && gone.has(a.c)) continue;
+    if (a.do === 'shake') { shake = a; continue; }
+    if (a.do === 'split' && trimmed.has(a.c)) continue;
+    if (['trim', 'split', 'delete'].includes(a.do)) {
+      const key = a.do + clips.indexOf(a.c);
+      if (done.has(key)) continue;
+      done.add(key);
+    }
+    out.push(a);
+  }
+  if (shake) out.push(shake);
+  return out;
+}
+function aiParse(text) {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('no answer');
+  const obj = JSON.parse(text.slice(a, b + 1));
+  const asked = Array.isArray(obj.actions) ? obj.actions : [];
+  const actions = aiTidy(asked.map(aiCheck).filter(Boolean)).slice(0, 16);
+  return { reply: String(obj.reply || '').slice(0, 400), actions, dropped: asked.length - actions.length };
+}
+async function aiRun() {
+  const request = $('aiInput').value.trim();
+  if (!hasDeluxe() || !request) return;
+  $('aiInput').value = ''; // the request is sent, so it leaves the box
+  if (!clips.length) { aiShowPlan(null); aiSay('Add a clip first, then ask me to edit it.'); return; }
+  const go = $('aiGo');
+  go.disabled = true; aiShowPlan(null); aiSay('Working on it...');
+  try {
+    const sample = await window.claude?.use?.('sample');
+    if (!sample) { aiSay("AI edits can't run here."); return; }
+    const res = await sample(aiPrompt(request));
+    const parsed = aiParse(res.text || '');
+    let msg = parsed.reply || (parsed.actions.length ? 'Here is what I would change.' : 'I could not make that change.');
+    if (parsed.dropped > 0) msg += ' Some changes were left out because the app cannot make them.';
+    aiLast = { request, reply: msg, changes: [] };
+    aiSay(msg);
+    aiShowPlan(parsed.actions);
+  } catch (e) {
+    aiSay(e && e.code === 'not_granted' ? 'AI edits need your permission. Allow it and try again.' : 'The AI did not answer. Try again.');
+  } finally { go.disabled = false; }
+}
+
+// Copies that can be put back exactly (undo)
+function aiCopy(list) { return list.map(c => ({ ...c, adj: { ...c.adj }, trans: c.trans ? { ...c.trans } : null })); }
+function aiSnapshot() { return { clips: aiCopy(clips), shake: shake ? { ...shake } : null, t, selId }; }
+// After the clips change: keep the playhead and the video in step with the timeline
+function aiFinishTimeline() {
+  if (!clips.length) {
+    vid.pause(); vid.removeAttribute('src'); vid.dataset.id = ''; vid.load();
+    pimg.hidden = true; pimg.removeAttribute('src'); pimg.dataset.id = '';
+    playing = false; t = 0; cur = 0; updatePlay();
+  } else {
+    t = clamp(t, 0, total());
+    cur = aiIndexAt(t);
+    loadClip(cur);
+    seek(t, false);
+  }
+  if (selId && !clips.some(c => c.id === selId)) selId = null;
+  renderCards(); applyLook(); applyPreviewVolume(); renderShake();
+}
+function aiApply() {
+  const plan = aiPlan;
+  if (!plan.length || !clips.length) return;
+  aiUndo = aiSnapshot();
+  const t0 = t;
+  if (playing) togglePlay();
+  // 1. Speed, look, volume and transitions, in the order the AI gave them
+  plan.forEach(a => {
+    const c = a.c;
+    if (a.do === 'speed') c.speed = a.speed;
+    else if (a.do === 'adjust') Object.assign(c.adj, a.set);
+    else if (a.do === 'volume') c.vol = a.v;
+    else if (a.do === 'transition') c.trans = a.type === 'none' ? null : { type: a.type };
+  });
+  // 2. Trims cut the source footage, so the speed set above still applies
+  plan.filter(a => a.do === 'trim').forEach(a => { a.c.in = a.in0 + a.srcFrom; a.c.out = a.in0 + a.srcTo; });
+  // 3. Splits, from the last clip back, so the clips before each one keep their place
+  plan.filter(a => a.do === 'split').map(a => ({ a, i: clips.indexOf(a.c) })).filter(x => x.i >= 0).sort((x, y) => y.i - x.i)
+    .forEach(({ a, i }) => {
+      const c = clips[i];
+      const off = c.type === 'video' ? a.srcAt / (c.speed || 1) : a.srcAt;
+      if (off < 0.1 || off > dur(c) - 0.1) return;
+      t = startOf(i) + off;
+      splitAtBar(i);
+    });
+  // 4. Deletes
+  plan.filter(a => a.do === 'delete').forEach(a => { const i = clips.indexOf(a.c); if (i >= 0) clips.splice(i, 1); });
+  // 5. The shake goes last, placed on the timeline as it is after the edits above
+  const sh = plan.find(a => a.do === 'shake');
+  if (sh && clips.includes(sh.c)) {
+    const c = sh.c, i = clips.indexOf(c), sp = c.type === 'video' ? (c.speed || 1) : 1;
+    const tr = plan.find(a => a.do === 'trim' && a.c === c);
+    const local = (sh.srcAt - (tr ? tr.srcFrom : 0)) / sp;
+    const start = startOf(i) + local;
+    const len = Math.min(sh.srcLen / sp, total() - start);
+    if (local >= 0 && len >= 0.6) shake = { start, len, amt: sh.amount };
+  }
+  t = t0;
+  aiFinishTimeline();
+  if (aiLast) aiLast.changes = plan.map(a => a.text);
+  aiShowPlan(null);
+  $('aiInput').value = '';
+  $('aiUndoRow').hidden = false;
+  aiSay(`Applied ${plan.length} change${plan.length === 1 ? '' : 's'}. Undo brings back the timeline from before.`);
+}
+function aiUndoNow() {
+  const s = aiUndo;
+  if (!s) return;
+  aiUndo = null;
+  clips = aiCopy(s.clips);
+  shake = s.shake ? { ...s.shake } : null;
+  t = s.t; selId = s.selId;
+  aiFinishTimeline();
+  $('aiUndoRow').hidden = true;
+  aiSay('Undone. The timeline is back the way it was before the last AI change.');
+}
+$('aiBtn').onclick = () => aiOpen();
+$('aiClose').onclick = () => aiClose();
+$('aiBack').onclick = () => aiClose();
+$('aiGo').onclick = () => aiRun();
+$('aiApply').onclick = () => aiApply();
+$('aiDiscard').onclick = () => { aiShowPlan(null); $('aiReply').hidden = true; };
+$('aiUndo').onclick = () => aiUndoNow();
+function openPMenu(p) {
+  menuProject = p;
+  $('pmTitle').textContent = p.name;
+  $('pmEdit').hidden = false; $('pmEditRow').hidden = true; $('pmenu').hidden = false;
+}
+function closePMenu() { $('pmenu').hidden = true; menuProject = null; }
+$('pmEdit').onclick = () => { $('pmInput').value = menuProject.name; $('pmEdit').hidden = true; $('pmEditRow').hidden = false; $('pmInput').focus(); };
+$('pmSave').onclick = () => {
+  const v = $('pmInput').value.trim();
+  if (menuProject && v) { menuProject.name = v; if (curProject === menuProject) $('sTitle').textContent = v; }
+  closePMenu(); renderRecent();
+};
+$('pmCancel').onclick = closePMenu;
+$('pmenu').onclick = e => { if (e.target === $('pmenu')) closePMenu(); };
+
+function openStudio() {
+  $('home').hidden = true;
+  $('studio').hidden = false;
+  renderCards();
+  syncPanels();
+}
+function goHome() {
+  playing = false; vid.pause(); updatePlay();
+  $('studio').hidden = true;
+  $('home').hidden = false;
+  renderRecent();
+}
+$('back').onclick = goHome;
+
+// Top-right menu, Settings page, and Liquid Glass controls (the Liquid Glass category shows only on iPhone)
+const IS_IPHONE = /iPhone|iPod/.test(navigator.userAgent);
+function saved(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function keep(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+function glassOn() { return document.documentElement.classList.contains('ios-glass'); }
+function paintGlassToggle() {
+  const t = $('glassToggle'), on = glassOn();
+  t.textContent = on ? 'On' : 'Off';
+  t.classList.toggle('on', on);
+  t.setAttribute('aria-checked', String(on));
+}
+$('glassGroup').hidden = !IS_IPHONE;
+$('glassStrength').value = saved('cc-glass-strength') ?? '73';
+$('glassVal').textContent = $('glassStrength').value + '%';
+paintGlassToggle();
+$('glassToggle').onclick = () => {
+  const on = !glassOn();
+  document.documentElement.classList.toggle('ios-glass', on);
+  keep('cc-glass', on ? '1' : '0');
+  paintGlassToggle();
+};
+$('glassStrength').oninput = e => {
+  const s = +e.target.value;
+  document.documentElement.style.setProperty('--gb', Math.round(s * 0.3) + 'px');
+  document.documentElement.style.setProperty('--gk', (s / 100 * 1.37).toFixed(3));
+  $('glassVal').textContent = s + '%';
+  keep('cc-glass-strength', String(s));
+};
+// Snow: a fixed set of flakes at random places, speeds and sizes; the layer is only shown in the Christmas look
+(function buildSnow() {
+  const box = $('snow');
+  const count = matchMedia('(max-width: 600px)').matches ? 36 : 60;
+  for (let i = 0; i < count; i++) {
+    const f = document.createElement('i');
+    f.className = 'flake';
+    const size = 8 + Math.random() * 12;
+    f.style.left = (Math.random() * 100) + 'vw';
+    f.style.setProperty('--d', (9 + Math.random() * 12).toFixed(1) + 's');
+    f.style.setProperty('--dl', (-Math.random() * 20).toFixed(1) + 's');
+    f.style.setProperty('--o', (0.5 + Math.random() * 0.5).toFixed(2));
+    f.style.setProperty('--sx', (Math.random() * 14 - 7).toFixed(1) + 'vw');
+    f.innerHTML = `<svg style="width:${size.toFixed(1)}px;height:${size.toFixed(1)}px" viewBox="0 0 24 24"><use href="#flakeShape"/></svg>`;
+    box.appendChild(f);
+  }
+})();
+// Halloween look: a flock of bats across the background, each at its own height, speed and direction
+(() => {
+  const box = $('spooky');
+  const bat = '<svg viewBox="0 0 100 60"><g class="wl"><path d="M46 30C30 14 14 10 2 14Q14 22 10 36Q18 36 22 42Q28 38 34 44Q40 40 46 38Z"/><path class="b" d="M46 30Q24 20 2 14M46 30Q26 30 10 36M46 30Q34 34 22 42M46 30Q40 36 34 44"/></g><g class="wr"><path d="M54 30C70 14 86 10 98 14Q86 22 90 36Q82 36 78 42Q72 38 66 44Q60 40 54 38Z"/><path class="b" d="M54 30Q76 20 98 14M54 30Q74 30 90 36M54 30Q66 34 78 42M54 30Q60 36 66 44"/></g><ellipse cx="50" cy="32" rx="4.2" ry="9"/><circle cx="50" cy="22" r="4.2"/><path d="M46.5 19.5L44.5 10.5L49.5 17.6ZM53.5 19.5L55.5 10.5L50.5 17.6Z"/><circle class="e" cx="48.4" cy="21.6" r="1"/><circle class="e" cx="51.6" cy="21.6" r="1"/></svg>';
+  // [height (% of the screen), width (px), seconds to cross, delay (s), flies left (1) or right (0)]
+  for (const [y, size, secs, delay, left] of [[8, 54, 22, 0, 0], [18, 44, 27, -6, 1], [30, 62, 19, -11, 0], [44, 46, 30, -17, 1], [58, 56, 24, -3, 0], [70, 40, 26, -14, 1], [84, 50, 21, -9, 0]]) {
+    const el = document.createElement('i');
+    el.className = 'bat' + (left ? ' l' : '');
+    el.style.cssText = `--y:${y}%;--s:${size}px;--d:${secs}s;--dl:${delay}s`;
+    el.innerHTML = bat;
+    box.appendChild(el);
+  }
+})();
+// Appearance: Default, or a holiday look. Christmas is available from December 1 to December 31 and Halloween from October 1 to October 31
+// (this phone's date). The owner of the app can always use Halloween.
+const LOOKS = { christmas: { month: 11 }, halloween: { month: 9, ownerAlways: true } }; // month numbers: 9 is October, 11 is December
+let appOwner = false; // true once the platform says this viewer owns the app
+function isLook(name) { return Object.prototype.hasOwnProperty.call(LOOKS, name); }
+function lookInSeason(name) { return new Date().getMonth() === LOOKS[name].month; }
+function lookAvailable(name) { return lookInSeason(name) || (!!LOOKS[name].ownerAlways && appOwner); }
+function paintAppearance() {
+  const pick = saved('cc-appearance');
+  const look = isLook(pick) && lookAvailable(pick) ? pick : 'default';
+  if (look === 'default') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = look;
+  document.querySelectorAll('.st-pick').forEach(b => {
+    const name = b.dataset.look;
+    b.disabled = isLook(name) && !lookAvailable(name);
+    b.setAttribute('aria-checked', String(name === look));
+  });
+  // The small text names the holiday, or says when it is available
+  $('xmasNote').textContent = lookInSeason('christmas') ? 'Christmas' : 'Available December 1 to 31';
+  $('hallNote').textContent = lookInSeason('halloween') || appOwner ? 'Halloween' : 'Available October 1 to 31';
+  paintDeluxe();
+}
+// Deluxe in Settings: $9.99 a month for everyone, free for the app's owner. Nothing can be bought yet.
+function paintDeluxe() {
+  $('dxPrice').textContent = hasDeluxe() ? 'Free' : '$9.99 a month';
+  $('dxFree').hidden = !hasDeluxe();
+  $('dxBuy').hidden = hasDeluxe();
+  $('aiBtn').hidden = !hasDeluxe();
+}
+document.querySelectorAll('.st-pick').forEach(b => b.onclick = () => {
+  if (b.disabled) return;
+  keep('cc-appearance', b.dataset.look);
+  paintAppearance();
+});
+paintAppearance();
+// The platform tells us whether this viewer owns the app. Until it answers, Halloween follows the date only
+(async () => {
+  try {
+    const user = await window.claude?.use?.('user');
+    appOwner = (await user?.isOwner()) === true;
+  } catch (e) { appOwner = false; }
+  paintAppearance();
+  showDeluxeAsk();
+})();
+const menuBtn = $('menuBtn'), menuDrop = $('menuDrop');
+menuBtn.onclick = e => { e.stopPropagation(); menuDrop.hidden = !menuDrop.hidden; menuBtn.setAttribute('aria-expanded', String(!menuDrop.hidden)); };
+document.addEventListener('click', e => {
+  if (!menuDrop.hidden && !menuDrop.contains(e.target)) { menuDrop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); }
+});
+$('menuSettings').onclick = () => { menuDrop.hidden = true; paintAppearance(); $('home').hidden = true; $('settings').hidden = false; window.scrollTo(0, 0); };
+$('setBack').onclick = () => { $('settings').hidden = true; $('home').hidden = false; };
+
+// Account: accounts are kept on this phone. The app opens only after signing in.
+const AU_ACCOUNTS = 'cc-accounts', AU_ACCOUNT = 'cc-account', AU_SESSION = 'cc-session';
+let auMode = 'create';
+async function sha256(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function accountsList() {
+  try {
+    const list = JSON.parse(localStorage.getItem(AU_ACCOUNTS));
+    if (Array.isArray(list)) return list;
+    const one = JSON.parse(localStorage.getItem(AU_ACCOUNT)); // an account made before several were allowed
+    return one ? [one] : [];
+  } catch (e) { return []; }
+}
+function saveAccounts(list) { localStorage.setItem(AU_ACCOUNTS, JSON.stringify(list)); }
+function accountFor(key) {
+  const k = String(key || '').toLowerCase();
+  return accountsList().find(a => a.name.toLowerCase() === k || (a.email && a.email === k)) || null;
+}
+function currentAccount() { const e = saved(AU_SESSION); return e && e !== GUEST ? accountFor(e) : null; }
+const GUEST = 'guest';
+function setAuthError(msg) { $('auErr').textContent = msg; $('auErr').hidden = !msg; }
+function showAuth(mode) {
+  const hasAccounts = accountsList().length > 0;
+  auMode = mode || (hasAccounts ? 'signin' : 'create');
+  const create = auMode === 'create';
+  $('auTitle').textContent = create ? 'Create your account' : 'Sign in';
+  $('auSub').textContent = create ? 'Create an account to start editing. Your projects stay on this phone.' : 'Sign in to ColdClips on this phone.';
+  $('auGo').textContent = create ? 'Create account' : 'Sign in';
+  $('auSwitch').textContent = create ? 'Already have an account? Sign in' : 'Create a new account';
+  $('auSwitch').hidden = create; // the Sign in button above Create account covers the create screen
+  $('auSignIn').hidden = !create;
+  $('auBack').hidden = !(currentAccount() || saved(AU_SESSION) === GUEST);
+  setAuthError('');
+  $('auName').value = ''; $('auPass').value = '';
+  $('pdBox').hidden = true; $('auForm').hidden = false; $('auGuest').hidden = false;
+  $('accounts').hidden = true; $('friends').hidden = true;
+  purgeDeleted();
+  $('home').hidden = true; $('settings').hidden = true; $('studio').hidden = true;
+  $('auth').hidden = false;
+}
+function enterApp(key) {
+  keep(AU_SESSION, key);
+  $('auth').hidden = true;
+  $('home').hidden = false;
+  renderRecent();
+}
+// Accounts: deleting keeps the account for 7 days. Signing in during that time offers to restore it.
+const DAY_MS = 24 * 60 * 60 * 1000;
+let pendingRestore = null;
+function purgeDeleted() {
+  const now = Date.now();
+  const list = accountsList();
+  const gone = list.filter(a => a.deleteAt && a.deleteAt <= now).map(a => a.name.toLowerCase());
+  if (!gone.length) return;
+  saveAccounts(list.filter(a => !(a.deleteAt && a.deleteAt <= now)));
+  const d = socialAll();
+  for (const k of gone) delete d[k];
+  for (const k in d) for (const f of ['friends', 'out', 'in']) d[k][f] = d[k][f].filter(x => !gone.includes(x));
+  socialSave(d);
+  if (gone.includes(String(saved(AU_SESSION) || '').toLowerCase())) keep(AU_SESSION, '');
+}
+function showPending(a) {
+  pendingRestore = a.name;
+  $('auTitle').textContent = 'Account in deletion progress';
+  $('auSub').textContent = 'This account will be deleted on ' + new Date(a.deleteAt).toLocaleDateString() + '. Restore it to keep using it.';
+  setAuthError('');
+  $('auForm').hidden = true; $('auGuest').hidden = true; $('auSwitch').hidden = true; $('auSignIn').hidden = true; $('auBack').hidden = true;
+  $('pdBox').hidden = false;
+}
+$('pdRestore').onclick = () => { $('restoreConfirm').hidden = false; };
+$('restoreNo').onclick = () => { $('restoreConfirm').hidden = true; };
+$('restoreYes').onclick = () => {
+  $('restoreConfirm').hidden = true;
+  const name = pendingRestore;
+  pendingRestore = null;
+  saveAccounts(accountsList().map(x => { if (x.name !== name) return x; const { deleteAt, ...rest } = x; return rest; }));
+  enterApp(name);
+};
+$('pdCancel').onclick = () => { pendingRestore = null; showAuth('signin'); };
+function openAccounts() {
+  const a = currentAccount();
+  $('home').hidden = true;
+  $('accounts').hidden = false;
+  $('acWho').textContent = a ? 'Signed in as ' + a.name : 'Guest. Sign in to an account to delete it.';
+  $('acDelete').disabled = !a;
+  $('acDelBox').hidden = true; $('acDelPass').value = ''; $('acDelErr').hidden = true;
+  window.scrollTo(0, 0);
+}
+$('menuSwitch').onclick = () => { menuDrop.hidden = true; openAccounts(); };
+$('acctBack').onclick = () => { $('accounts').hidden = true; $('home').hidden = false; };
+$('acSwitch').onclick = () => { $('accounts').hidden = true; showAuth('signin'); $('auSub').textContent = 'Sign in to another account on this phone.'; };
+$('acAdd').onclick = () => { $('accounts').hidden = true; showAuth('create'); };
+$('acDelete').onclick = () => { $('acDelBox').hidden = false; $('acDelErr').hidden = true; $('acDelPass').focus(); };
+$('acDelNo').onclick = () => { $('acDelBox').hidden = true; $('acDelPass').value = ''; };
+$('acDelGo').onclick = async () => {
+  const a = currentAccount();
+  if (!a) return;
+  const pass = $('acDelPass').value;
+  if ((await sha256(a.salt + ':' + pass)) !== a.hash) { $('acDelErr').textContent = 'Password is incorrect.'; $('acDelErr').hidden = false; return; }
+  saveAccounts(accountsList().map(x => x.name === a.name ? { ...x, deleteAt: Date.now() + 7 * DAY_MS } : x));
+  keep(AU_SESSION, '');
+  $('accounts').hidden = true;
+  showAuth('signin');
+  $('auSub').textContent = 'Account scheduled for deletion. Sign in within 7 days to restore it.';
+};
+$('auSignIn').onclick = () => showAuth('signin');
+$('auBack').onclick = () => { $('auth').hidden = true; $('home').hidden = false; };
+$('auSwitch').onclick = () => showAuth(auMode === 'create' ? 'signin' : 'create');
+$('auForm').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('auName').value.trim(), pass = $('auPass').value;
+  if (!name) return setAuthError('Enter your username.');
+  if (pass.length < 6) return setAuthError('Password must be at least 6 characters.');
+  $('auGo').disabled = true;
+  try {
+    if (auMode === 'create') {
+      const list = accountsList();
+      if (list.some(a => a.name.toLowerCase() === name.toLowerCase())) return setAuthError('User already taken');
+      const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const hash = await sha256(salt + ':' + pass);
+      try { saveAccounts([...list, { name, salt, hash }]); }
+      catch (err) { return setAuthError('Could not save your account on this phone.'); }
+      enterApp(name);
+    } else {
+      const a = accountFor(name);
+      if (!a || (await sha256(a.salt + ':' + pass)) !== a.hash) return setAuthError('Username or password is incorrect.');
+      if (a.deleteAt) return showPending(a);
+      enterApp(a.name);
+    }
+  } catch (err) {
+    setAuthError('Could not sign in on this phone.');
+  } finally {
+    $('auGo').disabled = false;
+  }
+};
+// Friends: stored on this phone. Requests wait as pending until the other account accepts them here.
+function socialAll() { try { return JSON.parse(localStorage.getItem('cc-social')) || {}; } catch (e) { return {}; } }
+function socialSave(d) { try { localStorage.setItem('cc-social', JSON.stringify(d)); } catch (e) {} }
+function rec(d, name) { const k = name.toLowerCase(); if (!d[k]) d[k] = { friends: [], out: [], in: [] }; return d[k]; }
+function myKey() { const a = currentAccount(); return a ? a.name.toLowerCase() : null; }
+function displayName(k) { const a = accountsList().find(x => x.name.toLowerCase() === k); return a ? a.name : k; }
+function frUpdate(fn) { const d = socialAll(); fn(d); socialSave(d); }
+function frAccept(k) {
+  const me = myKey();
+  frUpdate(d => { const m = rec(d, me), t = rec(d, k); m.in = m.in.filter(x => x !== k); t.out = t.out.filter(x => x !== me); if (!m.friends.includes(k)) m.friends.push(k); if (!t.friends.includes(me)) t.friends.push(me); });
+}
+function frDecline(k) { const me = myKey(); frUpdate(d => { const m = rec(d, me), t = rec(d, k); m.in = m.in.filter(x => x !== k); t.out = t.out.filter(x => x !== me); }); }
+function frCancel(k) { const me = myKey(); frUpdate(d => { const m = rec(d, me), t = rec(d, k); m.out = m.out.filter(x => x !== k); t.in = t.in.filter(x => x !== me); }); }
+function frRow(name, sub, acts) {
+  const row = document.createElement('div'); row.className = 'fr-item';
+  const left = document.createElement('div');
+  const b = document.createElement('b'); b.textContent = name;
+  const s = document.createElement('small'); s.textContent = sub;
+  left.append(b, s); row.appendChild(left);
+  if (acts.length) {
+    const wrap = document.createElement('div'); wrap.className = 'fr-acts';
+    acts.forEach(([label, fn, cls]) => {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label;
+      if (cls) btn.className = cls;
+      btn.onclick = () => { fn(); renderFriends(); };
+      wrap.appendChild(btn);
+    });
+    row.appendChild(wrap);
+  }
+  return row;
+}
+let frOpen = null; // the friend whose drop-down is open
+function frFriend(list, k) {
+  const row = frRow(displayName(k), 'Friend', []);
+  row.classList.add('fr-tap');
+  if (frOpen === k) row.classList.add('open');
+  const drop = document.createElement('div');
+  drop.className = 'fr-drop'; drop.hidden = frOpen !== k;
+  const msg = document.createElement('button'); msg.type = 'button'; msg.textContent = 'Messaging';
+  const soon = document.createElement('small'); soon.hidden = true; soon.textContent = 'Messaging is coming soon.';
+  msg.onclick = () => { soon.hidden = false; };
+  drop.append(msg, soon);
+  row.onclick = () => { frOpen = frOpen === k ? null : k; renderFriends(); };
+  list.append(row, drop);
+}
+function frEmpty(text) { const p = document.createElement('p'); p.className = 'fr-empty'; p.textContent = text; return p; }
+function setFrMsg(err, ok) {
+  $('frErr').textContent = err || ''; $('frErr').hidden = !err;
+  $('frOk').textContent = ok || ''; $('frOk').hidden = !ok;
+}
+function renderFriends() {
+  const me = currentAccount();
+  const d = socialAll();
+  const mine = me ? rec(d, me.name) : null;
+  $('frName').disabled = !me; $('frAdd').disabled = !me;
+  $('frName').placeholder = me ? 'Username' : 'Create an account to add friends';
+  const pend = $('frPending'), list = $('frList');
+  pend.innerHTML = ''; list.innerHTML = '';
+  if (!me) {
+    pend.appendChild(frEmpty('Create an account to see requests.'));
+    list.appendChild(frEmpty('Create an account to add friends.'));
+    return;
+  }
+  if (!mine.in.length && !mine.out.length) pend.appendChild(frEmpty('No pending requests.'));
+  mine.in.forEach(k => pend.appendChild(frRow(displayName(k), 'Wants to be your friend', [['Accept', () => frAccept(k), 'pri'], ['Decline', () => frDecline(k)]])));
+  mine.out.forEach(k => pend.appendChild(frRow(displayName(k), 'Pending', [['Cancel', () => frCancel(k)]])));
+  if (!mine.friends.length) list.appendChild(frEmpty('No friends yet.'));
+  mine.friends.forEach(k => frFriend(list, k));
+}
+$('frForm').onsubmit = e => {
+  e.preventDefault();
+  const me = currentAccount();
+  if (!me) return setFrMsg('Create an account to add friends.');
+  const t = $('frName').value.trim().toLowerCase();
+  if (!t) return setFrMsg('Type a username.');
+  if (t === me.name.toLowerCase()) return setFrMsg('That is you.');
+  if (!accountsList().some(a => a.name.toLowerCase() === t)) return setFrMsg('User does not exist');
+  const m = rec(socialAll(), me.name);
+  if (m.friends.includes(t)) return setFrMsg('', 'You are already friends.');
+  if (m.out.includes(t)) return setFrMsg('', 'Request already pending.');
+  if (m.in.includes(t)) { frAccept(t); $('frName').value = ''; renderFriends(); return setFrMsg('', 'You are now friends.'); }
+  const me2 = me.name.toLowerCase();
+  frUpdate(d => { rec(d, me2).out.push(t); rec(d, t).in.push(me2); });
+  $('frName').value = '';
+  renderFriends();
+  setFrMsg('', 'Friend request sent to ' + displayName(t) + '.');
+};
+$('frBack').onclick = () => { $('friends').hidden = true; $('home').hidden = false; };
+$('menuFriends').onclick = () => { menuDrop.hidden = true; $('home').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
+
+$('auGuest').onclick = () => { $('guestConfirm').hidden = false; };
+$('guestNo').onclick = () => { $('guestConfirm').hidden = true; };
+$('guestYes').onclick = () => { $('guestConfirm').hidden = true; enterApp(GUEST); };
+purgeDeleted();
+if (currentAccount() || saved(AU_SESSION) === GUEST) enterApp(saved(AU_SESSION)); else showAuth();
+$('sTitle').onclick = () => { if (curProject) openPMenu(curProject); };
+
+// Picking media
+function openSheet() { $('sheet').hidden = false; }
+$('newp').onclick = () => { openSheet(); };
+$('cancelSheet').onclick = () => { $('sheet').hidden = true; };
+$('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = true; };
+['gal', 'cam'].forEach(id => $(id).addEventListener('change', e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  $('sheet').hidden = true;
+  if (files.length) addFiles(files);
+}));
+
+function videoThumb(url) {
+  return new Promise(res => {
+    const p = document.createElement('video');
+    p.muted = true; p.playsInline = true; p.preload = 'auto';
+    p.onloadeddata = () => { p.currentTime = Math.min(0.3, (p.duration || 1) / 2); };
+    p.onseeked = () => {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = 160; cv.height = 90;
+        cv.getContext('2d').drawImage(p, 0, 0, 160, 90);
+        res(cv.toDataURL('image/jpeg', 0.7));
+      } catch (err) { res(''); }
+    };
+    p.onerror = () => res('');
+    p.src = url;
+  });
+}
+
+// Frames of a video from its first to its last second, kept on the clip. Each clip shows the frames inside its own in and out points.
+function seekTo(v, at) {
+  return new Promise(res => {
+    const done = () => { clearTimeout(tm); v.removeEventListener('seeked', done); v.removeEventListener('loadeddata', done); res(); };
+    const tm = setTimeout(done, 3000);
+    v.addEventListener('seeked', done);
+    v.addEventListener('loadeddata', done);
+    // Already at this spot (the first frame): nothing to seek, so take it once it is decoded
+    if (Math.abs(v.currentTime - at) < 0.01 && v.readyState >= 2) done(); else v.currentTime = at;
+  });
+}
+// Wait until nothing is playing (thumbnail work waits for it)
+const idleWait = () => new Promise(res => { const go = () => (playing ? setTimeout(go, 250) : res()); go(); });
+function startStrip(clip, url, d) {
+  const n = clamp(Math.ceil(d / 0.5), 2, 60);
+  const s = { times: [], frames: new Array(n) };
+  for (let i = 0; i < n; i++) s.times.push(i * Math.max(0, d - 0.05) / (n - 1));
+  clip.strip = s;
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  const cv = document.createElement('canvas'); cv.width = 120; cv.height = 68;
+  const g = cv.getContext('2d');
+  (async () => {
+    try {
+      await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = rej; });
+      for (let i = 0; i < n; i++) {
+        await idleWait();
+        // Try each spot twice: a frame that is not ready yet gets a second chance
+        for (let tries = 0; tries < 2 && !s.frames[i]; tries++) {
+          await seekTo(v, s.times[i]);
+          const vw = v.videoWidth, vh = v.videoHeight;
+          if (vw && vh && v.readyState >= 2) {
+            const k = Math.max(cv.width / vw, cv.height / vh);
+            g.clearRect(0, 0, cv.width, cv.height);
+            g.drawImage(v, (cv.width - vw * k) / 2, (cv.height - vh * k) / 2, vw * k, vh * k);
+            s.frames[i] = cv.toDataURL('image/jpeg', 0.6);
+          } else await new Promise(r => setTimeout(r, 400));
+        }
+        if (i % 3 === 2 || i === n - 1) { await idleWait(); renderCards(); }
+      }
+    } catch (err) { /* keep the frames that were made */ }
+    v.removeAttribute('src'); v.load();
+  })();
+}
+// The pictures for a clip, each with the part of the clip it covers (a and b are fractions of the clip's own length).
+// A picture covers the half-step either side of its own moment, so the picture under the playhead is the frame at that moment.
+function stripFrames(c) {
+  const s = c.strip;
+  const len = c.out - c.in;
+  if (!s || !(len > 0)) return [];
+  const step = s.times.length > 1 ? s.times[1] - s.times[0] : len;
+  const pics = [];
+  s.frames.forEach((src, i) => {
+    if (!src) return;
+    const a = Math.max(c.in, s.times[i] - step / 2), b = Math.min(c.out, s.times[i] + step / 2);
+    if (b > a) pics.push({ src, a: (a - c.in) / len, b: (b - c.in) / len });
+  });
+  if (pics.length) return pics;
+  // Nothing loaded over this clip yet: show the picture nearest its middle across the whole clip
+  const mid = (c.in + c.out) / 2;
+  let best = -1;
+  s.frames.forEach((src, i) => { if (src && (best < 0 || Math.abs(s.times[i] - mid) < Math.abs(s.times[best] - mid))) best = i; });
+  return best >= 0 ? [{ src: s.frames[best], a: 0, b: 1 }] : [];
+}
+
+async function addFiles(files) {
+  if (!curProject) { curProject = { id: newId(), name: 'Unnamed' }; projects.unshift(curProject); }
+  const firstNew = clips.length;
+  openStudio();
+  note('Loading your media...');
+  let skipped = 0;
+  try {
+  for (const f of files) {
+    const isImage = f.type.startsWith('image/') || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name);
+    const url = URL.createObjectURL(f);
+    if (isImage) {
+      clips.push({ id: newId(), name: f.name, url, thumb: url, type: 'image', in: 0, out: 3, speed: 1, adj: defAdj() });
+      continue;
+    }
+    // Read the video's length. Slow phones get a time limit; the clip is still added and its length fixes itself on load.
+    const probe = await new Promise(res => {
+      const p = document.createElement('video');
+      p.muted = true; p.playsInline = true; p.preload = 'auto';
+      let done = false;
+      const finish = v => { if (!done) { done = true; clearTimeout(tm); res(v); } };
+      const tm = setTimeout(() => finish({ ok: true, d: 0 }), 8000);
+      p.onloadedmetadata = () => finish({ ok: true, d: isFinite(p.duration) && p.duration > 0 ? p.duration : 0 });
+      p.onerror = () => finish({ ok: false, d: 0 });
+      p.src = url;
+    });
+    if (!probe.ok) { skipped++; continue; }
+    // Add the clip now and fill in its picture when the frame is ready (slow phones can take a while)
+    const clip = { id: newId(), name: f.name, url, thumb: '', type: 'video', in: 0, out: probe.d, speed: 1, adj: defAdj() };
+    clips.push(clip);
+    if (probe.d > 0) startStrip(clip, url, probe.d);
+    else videoThumb(url).then(th => { if (th) { clip.thumb = th; renderCards(); } });
+  }
+  } catch (err) {
+    note('Could not load that media: ' + err.message);
+  }
+  if (clips.length > firstNew) { loadClip(firstNew); seek(0, false); }
+  renderCards();
+  note(skipped ? skipped + ' file(s) could not be read. Videos should be MP4 or MOV.' : 'Drag the bar or the video to scrub.');
+}
+
+// Keyboard: space toggles playback in the studio
+// Space plays and pauses, except while typing in a text box (titles, the AI prompt)
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !$('studio').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); togglePlay(); } });
+
+renderRecent();
+</script>
+</body>
+</html>
