@@ -520,6 +520,10 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <button class="ac-btn" id="acDelete" type="button">Delete account</button>
     </div>
   </div>
+  <div class="st-group" id="acOwnerBox" hidden>
+    <h3>Accounts on this phone</h3>
+    <div class="st-card" id="acList"></div>
+  </div>
   <div class="st-group" id="acDelBox" hidden>
     <h3>Delete account</h3>
     <div class="st-card ac-del">
@@ -2872,7 +2876,35 @@ function openAccounts() {
   $('acWho').textContent = a ? 'Signed in as ' + a.name : 'Guest. Sign in to an account to delete it.';
   $('acDelete').disabled = !a;
   $('acDelBox').hidden = true; $('acDelPass').value = ''; $('acDelErr').hidden = true;
+  renderOwnerAccounts();
   window.scrollTo(0, 0);
+}
+// Owner only: lists the usernames on this phone and when each was made. Passwords are stored only as a salted hash, so they are never shown.
+function renderOwnerAccounts() {
+  $('acOwnerBox').hidden = !appOwner;
+  if (!appOwner) return;
+  const list = $('acList');
+  list.replaceChildren();
+  const all = accountsList();
+  if (!all.length) {
+    const none = document.createElement('div');
+    none.className = 'st-row';
+    none.textContent = 'No accounts on this phone yet.';
+    list.append(none);
+    return;
+  }
+  for (const a of all) {
+    const row = document.createElement('div');
+    row.className = 'st-row';
+    const name = document.createElement('span');
+    name.textContent = a.name;
+    const made = document.createElement('span');
+    made.className = 'ac-who';
+    made.style.margin = '0';
+    made.textContent = (a.made ? new Date(a.made).toLocaleDateString() : 'Date not recorded') + (a.deleteAt ? ' · deleting' : '');
+    row.append(name, made);
+    list.append(row);
+  }
 }
 $('menuSwitch').onclick = () => { menuDrop.hidden = true; openAccounts(); };
 $('acctBack').onclick = () => { $('accounts').hidden = true; $('home').hidden = false; };
@@ -2906,7 +2938,7 @@ $('auForm').onsubmit = async e => {
       if (list.some(a => a.name.toLowerCase() === name.toLowerCase())) return setAuthError('User already taken');
       const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
       const hash = await sha256(salt + ':' + pass);
-      try { saveAccounts([...list, { name, salt, hash }]); }
+      try { saveAccounts([...list, { name, salt, hash, made: Date.now() }]); }
       catch (err) { return setAuthError('Could not save your account on this phone.'); }
       enterApp(name);
     } else {
