@@ -1479,7 +1479,7 @@ $('addClip').onclick = openSheet;
 
 $('play').onclick = togglePlay;
 
-// Export: 1080p at 30 fps, with the current looks, rotation, and speed
+// Export: 1080p at 30 fps (4K when 4K quality is on), with the current looks, rotation, and speed
 // Saving to the phone: the Claude app hands the file to the share sheet ("Save Video" puts it in Photos).
 // Opened in a browser, try the iOS share sheet, then fall back to showing the video so it can be long-pressed and saved.
 const dlReady = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
@@ -1564,14 +1564,15 @@ async function exportVideo() {
   const btn = $('exp');
   btn.disabled = true; btn.textContent = 'Exporting...';
   // Export at the first clip's own shape (landscape, portrait or square), so the picture fills the frame
-  let W = 1920, H = 1080;
+  const L = export4k ? 3840 : 1920; // long side in pixels
+  let W = L, H = L * 9 / 16;
   const sz = await probeSize(clips[0]).catch(() => null);
   if (sz && sz[0] > 0 && sz[1] > 0) {
     let w = sz[0], h = sz[1];
     if (clips[0].adj.r % 180 === 90) [w, h] = [h, w];
     const ar = Math.min(Math.max(w / h, 9 / 16), 16 / 9);
-    if (ar >= 1) { W = 1920; H = Math.round(1920 / ar / 2) * 2; }
-    else { H = 1920; W = Math.round(1920 * ar / 2) * 2; }
+    if (ar >= 1) { W = L; H = Math.round(L / ar / 2) * 2; }
+    else { H = L; W = Math.round(L * ar / 2) * 2; }
   }
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -1596,7 +1597,8 @@ async function exportVideo() {
   dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   const type = ['video/mp4', 'video/mp4;codecs=avc1,mp4a', 'video/webm;codecs=vp9,opus', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)) || '';
   const ext = type.startsWith('video/mp4') ? 'mp4' : 'webm';
-  const mr = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 16000000 } : { videoBitsPerSecond: 16000000 });
+  const bps = export4k ? 40000000 : 16000000; // 4K needs a higher bitrate to stay sharp
+  const mr = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: bps } : { videoBitsPerSecond: bps });
   const chunks = [];
   mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   let drawing = true, mode = 'video', ec = clips[0], ecImgT0 = 0;
@@ -1838,7 +1840,9 @@ bindSlider($('e-shake'), v => {
 });
 $('shakeEditBack').onclick = () => setBar('shake');
 // Effects row: one square tile per effect. Each tile has a little frame that loops the effect so you can see it
-const FX_TILES = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Both fades'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['shake', 'Shake']];
+const FX_TILES = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Both fades'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['shake', 'Shake'], ['4k', '4K quality']];
+// 4K quality: when on, exports are 4K (3840 pixels on the long side) instead of 1080p. Remembered on this phone.
+let export4k = saved('cc-export-4k') === '1';
 const FX_FRAME = '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-5 3.5 3.5 2.5-2.5 5 5"/>';
 function renderFx() {
   const c = clips.find(x => x.id === selId);
@@ -1848,9 +1852,10 @@ function renderFx() {
     const b = document.createElement('button');
     b.className = 'fxTile';
     b.dataset.fx = id;
-    const on = id === 'shake' ? !!shake : !!c && (c.anim || 'none') === id;
+    const on = id === 'shake' ? !!shake : id === '4k' ? export4k : !!c && (c.anim || 'none') === id;
     if (on) b.classList.add('on');
-    b.innerHTML = `<span class="fxPic fx-${id}"><svg viewBox="0 0 24 24">${FX_FRAME}${id === 'none' ? '<path d="M4 4l16 16"/>' : ''}</svg></span><span class="fxName">${name}</span>`;
+    const pic = id === '4k' ? '<text x="12" y="15" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">4K</text>' : FX_FRAME;
+    b.innerHTML = `<span class="fxPic fx-${id}"><svg viewBox="0 0 24 24">${pic}${id === 'none' ? '<path d="M4 4l16 16"/>' : ''}</svg></span><span class="fxName">${name}</span>`;
     row.appendChild(b);
   }
 }
@@ -1858,7 +1863,11 @@ $('fxActs').addEventListener('click', e => {
   const b = e.target.closest('.fxTile');
   if (!b) return;
   const id = b.dataset.fx;
-  if (id === 'shake') {
+  if (id === '4k') {
+    export4k = !export4k;
+    keep('cc-export-4k', export4k ? '1' : '0');
+    note(export4k ? '4K quality on. Exports take longer and make bigger files.' : '4K quality off. Exports use 1080p.');
+  } else if (id === 'shake') {
     if (shake) { shake = null; renderShake(); note('Shake removed.'); }
     else addShake();
   } else {
