@@ -335,12 +335,19 @@ button:disabled{opacity:.35;cursor:default}
 .round{width:56px;height:56px;font-size:14px}
 #play svg{width:26px;height:26px;fill:currentColor;stroke:none}
 #play{display:grid;place-items:center}
+#play.round{width:52px;height:52px;background:none;border:0;color:#fff;font-weight:400}
 .tabs button{height:auto!important;padding:8px 0 10px!important;border:none!important;border-radius:0!important;background:none!important;display:flex!important;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);aspect-ratio:auto!important;min-height:56px}
-.tabs button.on{color:#fff;background:var(--surface2)!important}
-.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button{position:relative}
+.tabs button.on{color:#fff;background:none!important}
+.tabs button.on::before{content:"";position:absolute;top:0;left:36%;right:36%;height:2px;border-radius:2px;background:#fff}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .timelineWrap{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.ruler{touch-action:none;display:flex;justify-content:space-between;padding:0 0 4px 50px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-#rulerEnd{margin-right:8px}
+.ruler{position:relative;height:24px;touch-action:none;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Ruler ticks: a line every second, taller and labelled every other second */
+.tick{position:absolute;top:0;bottom:0;width:0;border-left:1px solid #4a4a4a}
+.tick.major{border-left-color:#9a9a9a}
+.tick.major{padding-left:4px;white-space:nowrap;line-height:14px}
+#rulerEnd{position:absolute;bottom:4px;transform:translateX(-50%);white-space:nowrap}
 #tl{margin:0;padding:6px 10px 10px;background:none;border:none;border-radius:0;touch-action:pan-x}
 /* The clip strip scrolls sideways; the track labels stay on the left */
 #tlScroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;touch-action:pan-x}
@@ -372,10 +379,6 @@ button:disabled{opacity:.35;cursor:default}
 #p-speed,#p-clip{order:5}
 .tabs{order:6}
 /* Progress slider under the preview */
-.prog{position:relative;height:44px;margin:0 14px;display:flex;align-items:center;touch-action:none;cursor:pointer;order:2}
-.progTrack{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--surface2)}
-#progFill{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#fff;width:0}
-#progKnob{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:6px;background:#fff;border:2px solid #000;pointer-events:none}
 .selActs{display:flex;gap:6px}
 /* Coach: one tip under the timeline about what the edit is missing; tap it to open the tool it names */
 #coach{order:4;margin:0 12px 6px;display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:0 4px 0 0}
@@ -543,7 +546,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 /* Messages with friends */
 #dm{position:fixed;inset:0;z-index:32;background:#000;display:flex;flex-direction:column;max-width:460px;margin:0 auto;height:100vh;height:100dvh;color:#fff}
 #dm[hidden]{display:none}
-.dm-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;border-bottom:1px solid #1d1d1d}
+.dm-head{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;border-bottom:1px solid #1d1d1d}
 .dm-who{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0}
 .dm-av{width:34px;height:34px;border-radius:50%;background:#3a3a3a;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
 .dm-who b{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -702,6 +705,21 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   .coachGo { font-size: 14px; padding: 11px 14px; }
   .coachTag { font-size: 12px; }
 }
+/* Voice calls between friends (app v200). The call screen covers the whole app. */
+#call{position:fixed;inset:0;z-index:80;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+#call[hidden]{display:none!important}
+.call-card{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;width:100%;max-width:340px;padding-top:env(safe-area-inset-top,0px)}
+.call-av{width:104px;height:104px;border-radius:50%;background:#3a3a3a;display:grid;place-items:center;font-size:40px;font-weight:700;margin-bottom:8px;flex:none}
+.call-name{max-width:100%;font-size:24px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.call-state{margin:0;min-height:22px;color:#8e8e8e;font-size:16px;font-variant-numeric:tabular-nums}
+.call-acts{display:flex;justify-content:center;gap:56px;margin-top:44px}
+.call-btnwrap{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:#fff}
+.call-btn{width:72px;height:72px;border-radius:50%;border:none;padding:0;display:grid;place-items:center;color:#fff;cursor:pointer}
+.call-btn svg{width:30px;height:30px;display:block}
+.call-btn.yes{background:#34c759}
+.call-btn.no{background:#ff3b30}
+.call-btn.no svg{transform:rotate(135deg)}
+.dm-acts{display:flex;align-items:center;justify-self:end}
 </style>
 <script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE3NiIgaGVpZ2h0PSIxNzYiIHJ4PSI0MiIgZmlsbD0iIzIxMjEyNSIgc3Ryb2tlPSIjNWM1YzYwIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MCA5MCkgc2NhbGUoNC42KSB0cmFuc2xhdGUoLTE0LjI1IC0xMikiPgogICAgPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTggNS41djEzYTEgMSAwIDAgMCAxLjUuODZsMTAuNS02LjVhMSAxIDAgMCAwIDAtMS43Mkw5LjUgNC42NEExIDEgMCAwIDAgOCA1LjV6Ii8+CiAgPC9nPgo8L3N2Zz4K">
@@ -848,7 +866,10 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div class="dm-head">
     <button class="sq" id="dmBack" type="button" aria-label="Back to friends">&#8249;</button>
     <div class="dm-who"><span class="dm-av" id="dmAv"></span><b id="dmName"></b></div>
+    <div class="dm-acts">
+      <button class="dm-ico" id="dmCall" type="button" aria-label="Voice call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.2l1.6 4.2-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 4.2 1.6V18a2 2 0 0 1-2.2 2A15.4 15.4 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg></button>
     <button class="dm-ico" id="dmProfile" type="button" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.4-3.8 4.2-5.6 7.5-5.6s6.1 1.8 7.5 5.6"/></svg></button>
+    </div>
   </div>
   <p class="dm-err" id="dmErr" hidden></p>
   <div class="dm-list" id="dmList"></div>
@@ -861,6 +882,21 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <button class="dm-circ dm-send" id="dmSend" type="submit" aria-label="Send" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5.5M6.5 11L12 5.5 17.5 11"/></svg></button>
   </form>
   <input type="file" id="dmFile" accept="image/*" hidden>
+</section>
+<section id="call" hidden aria-live="polite">
+  <div class="call-card">
+    <span class="call-av" id="callAv"></span>
+    <b class="call-name" id="callName"></b>
+    <p class="call-state" id="callState"></p>
+    <div class="call-acts" id="callRing" hidden>
+      <div class="call-btnwrap"><button class="call-btn no" id="callDecline" type="button" aria-label="Decline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.2l1.6 4.2-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 4.2 1.6V18a2 2 0 0 1-2.2 2A15.4 15.4 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg></button><span>Decline</span></div>
+      <div class="call-btnwrap"><button class="call-btn yes" id="callAnswer" type="button" aria-label="Answer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.2l1.6 4.2-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 4.2 1.6V18a2 2 0 0 1-2.2 2A15.4 15.4 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg></button><span>Answer</span></div>
+    </div>
+    <div class="call-acts" id="callLive" hidden>
+      <div class="call-btnwrap"><button class="call-btn no" id="callHang" type="button" aria-label="End call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.2l1.6 4.2-2 1.4a11 11 0 0 0 5.6 5.6l1.4-2 4.2 1.6V18a2 2 0 0 1-2.2 2A15.4 15.4 0 0 1 3 6.2 2 2 0 0 1 5 4z"/></svg></button><span>End</span></div>
+    </div>
+  </div>
+  <audio id="callAudio" autoplay playsinline></audio>
 </section>
 <section id="profile" hidden>
   <div id="pvView">
@@ -1081,11 +1117,10 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <button class="addSq" id="addClip" aria-label="Add Photos and Videos"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="round" id="play" disabled aria-label="Play"></button>
   </div>
-  <div id="prog" class="prog" hidden><div class="progTrack"></div><div id="progFill"></div><div id="progKnob"></div></div>
   <div class="timelineWrap">
     <div id="tl">
       <div id="tlScroll">
-      <div class="ruler" id="ruler"><span>0:00</span><span id="rulerEnd">0:00</span></div>
+      <div class="ruler" id="ruler"><div id="rulerTicks"></div><span id="rulerEnd">0:00</span></div>
       <div class="row"><div class="rowlab">Video</div><div id="cards"></div></div>
       <div class="row" id="ovRowWrap" hidden><div class="rowlab">Overlay</div><div id="ovRow" class="placeholder"><span id="ovText">Tap Overlay to add a picture or video</span><div id="ovBlock" hidden><span id="ovLabel"></span><div id="ovHandle"></div></div></div></div>
       <div class="row" id="shakeRowWrap" hidden><div class="rowlab">Effect</div><div id="shakeRow"><div id="shakeBlock"><span id="shakeLabel">SHAKE EFFECT</span><div id="shakeHandle"></div></div></div></div>
@@ -1862,7 +1897,7 @@ onVid('loadedmetadata', function () { if (this !== vid) return;
 onVid('timeupdate', function () { if (this !== vid) return;
   if (!playing || !clips.length || clips[cur].type !== 'video') return;
   t = startOf(cur) + Math.max(0, (vid.currentTime - clips[cur].in) / spd(clips[cur]));
-  drawHead(); drawProg();
+  drawHead();
 });
 function togglePlay() {
   if (!clips.length) return;
@@ -1889,67 +1924,20 @@ function updatePlay() {
   b.setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 
-function drawHead() {
-  const T = total() || 1;
-  const tr = tl.getBoundingClientRect(), cr = cards.getBoundingClientRect();
-  const cs = getComputedStyle(cards);
-  const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
-  // Time maps to the clips at the same scale they are drawn (TL_PX per second), so the playhead sits on the cut points
-  const x0 = cr.left + cards.clientLeft + padL;
-  const home = tr.left + tl.clientLeft; // the playhead's left edge is the timeline's padding edge
-  head.style.transform = `translateX(${x0 - home + clamp(t, 0, T) * TL_PX - 1}px)`; // -1 centres the 2px line on the spot
-  // Only the part of the strip on screen shows the playhead and sets the progress bar's width
-  const sr = tlScroll.getBoundingClientRect(), vx = sr.left + TL_LABEL_W;
-  const hx = x0 + clamp(t, 0, T) * TL_PX;
-  head.style.visibility = hx < vx || hx > sr.right ? 'hidden' : '';
-  alignProg(vx, sr.right - vx);
+// The playhead stays in the middle of the visible strip; the clips move under it (followHead keeps the strip in place)
+function placeHead() {
+  const tr = tl.getBoundingClientRect(), sr = tlScroll.getBoundingClientRect();
+  const cx = sr.left + TL_LABEL_W + (tlScroll.clientWidth - TL_LABEL_W) / 2;
+  head.style.transform = `translateX(${cx - (tr.left + tl.clientLeft) - 1}px)`; // -1 centres the 2px line on the spot
 }
-// The progress bar (with its knob) covers exactly the same width as the clip rectangles below it, so both move together
-let progAlign = null;
-function alignProg(x0, w) {
-  const pr = progEl.parentElement; // the studio section
-  const pcs = getComputedStyle(pr), box = pr.getBoundingClientRect();
-  const inL = box.left + pr.clientLeft + (parseFloat(pcs.paddingLeft) || 0);
-  const inR = box.left + pr.clientLeft + pr.clientWidth - (parseFloat(pcs.paddingRight) || 0);
-  const ml = Math.round((x0 - inL) * 10) / 10, mr = Math.round((inR - (x0 + w)) * 10) / 10;
-  if (progAlign && progAlign[0] === ml && progAlign[1] === mr) return;
-  progAlign = [ml, mr];
-  progEl.style.marginLeft = ml + 'px';
-  progEl.style.marginRight = mr + 'px';
-}
-let progDrag = false;
-function drawProg() {
-  const T = total() || 1;
-  const f = clamp(t / T, 0, 1);
-  $('progFill').style.width = (f * 100) + '%';
-  $('progKnob').style.left = (f * 100) + '%';
-}
-const progEl = $('prog');
-progEl.addEventListener('pointerdown', e => {
-  if (!clips.length) return;
-  progDrag = true;
-  if (playing) togglePlay();
-  progEl.setPointerCapture(e.pointerId);
-  const r = progEl.getBoundingClientRect();
-  scrubF = clamp((e.clientX - r.left) / r.width, 0, 1);
-  t = scrubF * total(); drawProg();
-});
-progEl.addEventListener('pointermove', e => {
-  if (!progDrag) return;
-  const r = progEl.getBoundingClientRect();
-  scrubF = clamp((e.clientX - r.left) / r.width, 0, 1);
-  t = scrubF * total(); drawProg();
-});
-// When a drag ends, land exactly on the frame the bar shows
+function drawHead() { placeHead(); followHead(); }
+// When a drag ends, land exactly on the frame the playhead shows
 function settle() {
   if (!clips.length) return;
   const target = scrubF !== null ? scrubF * total() : (scrubT !== null ? scrubT : t);
   scrubF = null; scrubT = null;
   seek(target, false);
 }
-const endProg = () => { progDrag = false; settle(); };
-progEl.addEventListener('pointerup', endProg);
-progEl.addEventListener('pointercancel', endProg);
 
 const stage = $('stage');
 
@@ -1981,32 +1969,58 @@ function tick(now) {
   if (keyMode) syncKeyPanel();
   if (playing) followHead(); // keep the playhead on screen while playing
   drawHead();
-  if (!progDrag) drawProg();
   const sec = Math.floor(t);
   if (sec !== tick.sec) { tick.sec = sec; $('time').textContent = fmt(t) + ' / ' + fmt(total()); }
 }
 tick.sec = -1;
 requestAnimationFrame(tick);
 
-// Timeline sizing: the strip is TL_PX pixels per second and at least as wide as the screen; its rows match that width
+// Timeline sizing: the strip is TL_PX pixels per second. The clips start in the middle of the visible strip, so time 0
+// sits under the playhead at the start, and the last clip can also be brought under it at the end.
+let stripPad = 0;
 function sizeTimeline() {
   const avail = Math.max(0, tlScroll.clientWidth - TL_LABEL_W);
-  const W = clips.length ? Math.ceil(total() * TL_PX) + 8 : avail; // the clips' own length, plus room for the last cut's button
-  const fixed = '0 0 ' + W + 'px';
+  stripPad = Math.round(avail / 2);
+  const body = clips.length ? Math.ceil(total() * TL_PX) + 8 : avail; // the clips' own length, plus room for the last cut's button
+  const fixed = '0 0 ' + body + 'px';
+  const full = TL_LABEL_W + 2 * stripPad + body + 'px';
   cards.style.flex = fixed;
   ['ovRow', 'shakeRow', 'audioRow', 'fxRow'].forEach(id => $(id).style.flex = fixed);
-  tlScroll.querySelectorAll('.row, .ruler').forEach(r => r.style.width = (TL_LABEL_W + W) + 'px');
+  ['cards', 'ovRow', 'shakeRow', 'audioRow', 'fxRow'].forEach(id => $(id).style.marginLeft = stripPad + 'px');
+  tlScroll.querySelectorAll('.row').forEach(r => r.style.width = full);
+  $('ruler').style.width = full;
+  // The ruler: a tick every second, and a time every other second
+  const ticks = $('rulerTicks');
+  ticks.textContent = '';
+  const last = Math.ceil(total());
+  for (let s = 0; s <= last; s++) {
+    const tk = document.createElement('span');
+    tk.className = s % 2 ? 'tick' : 'tick major';
+    tk.style.left = (TL_LABEL_W + stripPad + s * TL_PX) + 'px';
+    if (s % 2 === 0) tk.textContent = fmt(s);
+    ticks.appendChild(tk);
+  }
+  // the end time gets its own label only when no tick label falls on the end
+  $('rulerEnd').style.left = (TL_LABEL_W + stripPad + total() * TL_PX) + 'px';
+  $('rulerEnd').hidden = last % 2 === 0;
 }
 window.addEventListener('resize', () => { sizeTimeline(); drawHead(); });
-// Keep the playhead inside the visible part of the strip while it plays
+// The playhead stays in the middle: the strip scrolls so that the current time sits under it
 function followHead() {
   if (!clips.length) return;
-  const T = total() || 1, cr = cards.getBoundingClientRect(), sr = tlScroll.getBoundingClientRect();
-  const hx = cr.left + clamp(t, 0, T) * TL_PX;
-  const lo = sr.left + TL_LABEL_W + 24, hi = sr.right - 24;
-  if (hx > hi) tlScroll.scrollLeft += hx - hi;
-  else if (hx < lo) tlScroll.scrollLeft -= lo - hx;
+  const want = clamp(t, 0, total()) * TL_PX;
+  if (Math.abs(tlScroll.scrollLeft - want) > 0.5) tlScroll.scrollLeft = want;
 }
+// A swipe on the strip moves the time under the playhead; the frame shows once the swipe stops
+let swipeEnd = null;
+tlScroll.addEventListener('scroll', () => {
+  if (playing || dragging || !clips.length) return;
+  if (Math.abs(tlScroll.scrollLeft - clamp(t, 0, total()) * TL_PX) < 1.5) return; // already where the time is
+  t = clamp(tlScroll.scrollLeft / TL_PX, 0, total());
+  placeHead();
+  clearTimeout(swipeEnd);
+  swipeEnd = setTimeout(settle, 150);
+});
 // Selecting a clip: the Keys bar stays open, so the playhead can be moved to set keys
 function selectCard(cd) {
   selId = cd.dataset.id;
@@ -2015,8 +2029,10 @@ function selectCard(cd) {
   if (!keyMode) setBar('clip');
   renderCards();
 }
-// Scrubbing: drag the playhead's knob or the ruler above the strip. Position is measured against the whole strip, so it works while scrolled.
+// Scrubbing: drag the playhead's knob or the ruler. The clips move under the finger. A tap sets the time under the playhead.
+let scrubDrag = null;
 function scrubTo(clientX) {
+  if (scrubDrag) { t = clamp(scrubDrag.t0 - (clientX - scrubDrag.x) / TL_PX, 0, total()); drawHead(); return; }
   const r = cards.getBoundingClientRect();
   scrubF = clamp((clientX - r.left) / TL_PX / Math.max(total(), 0.001), 0, 1);
 }
@@ -2025,9 +2041,9 @@ function startScrub(e, el) {
   dragging = true;
   if (playing) togglePlay();
   el.setPointerCapture(e.pointerId);
-  scrubTo(e.clientX);
+  scrubDrag = { x: e.clientX, t0: t };
 }
-function endScrub() { if (dragging) { dragging = false; settle(); renderCards(); } }
+function endScrub() { if (dragging) { dragging = false; scrubDrag = null; settle(); renderCards(); } }
 // The strip: a tap selects a clip and moves the playhead to that spot; a drag sideways scrolls the strip (the browser does it)
 let tapDown = null;
 tl.addEventListener('pointerdown', e => {
@@ -2143,7 +2159,6 @@ function renderCards() {
   }
   sizeTimeline();
   $('empty').hidden = clips.length > 0;
-  $('prog').hidden = clips.length === 0;
   $('rulerEnd').textContent = fmt(total());
   $('selActs').hidden = !(selId && clips.some(c => c.id === selId));
   $('exp').disabled = !clips.length;
@@ -2153,6 +2168,7 @@ function renderCards() {
   renderShake();
   renderFxRow();
   drawHead();
+  updatePlay(); // the play symbol shows once there is something to play
   coachRun();
 }
 
@@ -2274,27 +2290,62 @@ function trimStart(e, c, side) {
   const tip = document.createElement('span'); // the length, shown on the clip while the edge moves
   tip.className = 'trimTip'; tip.textContent = dur(c).toFixed(1) + 's';
   h.parentElement.appendChild(tip);
-  trimDrag = { c, side, x: e.clientX, in0: c.in, out0: c.out, card: h.parentElement, tip, px: TL_PX };
+  // room0: the length of the black clip just before this one, if there is one (a left trim can grow into it)
+  const prev = clips[clips.indexOf(c) - 1];
+  const room0 = prev && prev.blank ? dur(prev) : 0;
+  trimDrag = { c, side, x: e.clientX, in0: c.in, out0: c.out, dur0: dur(c), room0, card: h.parentElement, tip, px: TL_PX };
   h.setPointerCapture(e.pointerId);
 }
 function trimMove(e) {
   const k = trimDrag;
   if (!k) return;
   const c = k.c, sp = spd(c), d = (e.clientX - k.x) / k.px; // d: timeline seconds the finger moved
-  if (c.type === 'image') {
-    if (k.side === 'l') c.in = clamp(k.in0 + d, k.out0 - 60, k.out0 - 0.3);
-    else c.out = k.in0 + clamp(k.out0 - k.in0 + d, 0.3, 60);
-  } else if (k.side === 'l') {
-    c.in = clamp(k.in0 + d * sp, 0, k.out0 - 0.3 * sp);
+  if (k.side === 'l') {
+    // The start moves. It can grow back only as far as the black clip before it, and never past the footage's start
+    const lo = Math.max(k.in0 - k.room0 * sp, c.type === 'image' ? k.out0 - 60 : 0);
+    c.in = clamp(k.in0 + d * sp, lo, k.out0 - 0.3 * sp);
+  } else if (c.type === 'image') {
+    c.out = k.in0 + clamp(k.out0 - k.in0 + d, 0.3, 60);
   } else {
     c.out = clamp(k.out0 + d * sp, k.in0 + 0.3 * sp, Math.max(c.srcMax ?? k.out0, k.in0 + 0.3 * sp));
   }
-  if (k.card) k.card.style.flex = '0 0 ' + dur(c) * TL_PX + 'px';
+  if (k.card) {
+    k.card.style.flex = '0 0 ' + dur(c) * TL_PX + 'px';
+    if (k.side === 'l') {
+      // The end stays put: the black clip before grows or shrinks, or, with none there, the start leaves a gap
+      const shrink = k.dur0 - dur(c);
+      const pc = k.room0 > 0 ? k.card.previousElementSibling : null;
+      if (pc && pc.classList.contains('card')) pc.style.flex = '0 0 ' + (k.room0 + shrink) * TL_PX + 'px';
+      k.card.style.marginLeft = k.room0 > 0 ? '' : Math.max(0, shrink) * TL_PX + 'px';
+    }
+  }
   // The transition buttons at the cuts follow the edge while it moves
   const cs = cards.querySelectorAll('.card');
   cards.querySelectorAll('.seam').forEach((s, j) => { if (cs[j + 1]) s.style.left = cs[j + 1].offsetLeft + 'px'; });
   placeFxBlocks(); // the effect rectangle follows the clip's edge too
   if (k.tip) k.tip.textContent = dur(c).toFixed(1) + 's';
+}
+// A still black picture, made once, for the black clips that fill in when a start is cut
+let blackPic = null;
+function blackClip(sec) {
+  if (!blackPic) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 2;
+    const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 2, 2);
+    blackPic = cv.toDataURL('image/png');
+  }
+  return { id: newId(), name: 'Black', url: blackPic, thumb: '', type: 'image', in: 0, out: sec, speed: 1, adj: defAdj(), blank: true };
+}
+// Cutting a clip's start leaves a black clip in its place, so the end stays where it was.
+// Growing the start back takes the time from that black clip, and the black clip goes when nothing is left of it.
+function blackBeforeStart(c, shrink) {
+  if (Math.abs(shrink) < 0.01) return;
+  const i = clips.indexOf(c), prev = clips[i - 1];
+  if (prev && prev.blank) {
+    prev.out += shrink;
+    if (dur(prev) < 0.05) clips.splice(i - 1, 1);
+  } else if (shrink > 0) {
+    clips.splice(i, 0, blackClip(shrink));
+  }
 }
 function trimEnd() {
   const k = trimDrag;
@@ -2303,8 +2354,15 @@ function trimEnd() {
   if (k.tip) k.tip.remove();
   const c = k.c;
   if (c.in === k.in0 && c.out === k.out0) return; // a tap, not a trim
+  if (k.side === 'l') {
+    const keep = clips[cur];
+    blackBeforeStart(c, k.dur0 - dur(c));
+    const idx = clips.indexOf(keep); // the playing clip keeps its place in the list
+    cur = idx >= 0 ? idx : clips.indexOf(c);
+  }
   kfTrim(c, (c.in - k.in0) / spd(c));
   fxTrim(c, (c.in - k.in0) / spd(c)); // the effect rectangle keeps to its footage
+  t = clamp(startOf(clips.indexOf(c)) + (k.side === 'l' ? 0 : dur(c)), 0, total()); // the playhead goes to the trimmed edge, so its handle stays in the middle
   renderCards();
   settle();
 }
@@ -3394,9 +3452,9 @@ const COACH_TIPS = [
   { id: 'cuts', text: 'Every cut is a plain cut. Tap a round button between two clips to add a fade or zoom.',
     when: () => clips.length > 1 && clips.slice(1).every(c => !c.trans) },
   { id: 'short', text: 'A clip is under half a second and may flash by. Drag its edge to make it longer.',
-    when: () => clips.some(c => dur(c) < 0.5) },
+    when: () => clips.some(c => !c.blank && dur(c) < 0.5) },
   { id: 'still', text: 'A photo stays still. Tap it, then Animate to give it some motion.',
-    when: () => clips.some(c => c.type === 'image' && (!c.anim || c.anim === 'none') && !(c.kf && c.kf.length)) },
+    when: () => clips.some(c => c.type === 'image' && !c.blank && (!c.anim || c.anim === 'none') && !(c.kf && c.kf.length)) },
   { id: 'mute', text: 'A video clip is muted. Tap it, then Volume to turn the sound up.',
     when: () => clips.some(c => c.type === 'video' && c.vol === 0) },
   { id: 'end', text: 'End on a fade out so the edit does not stop abruptly. Tap the last clip, then Animate.',
@@ -4041,7 +4099,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v198';
+  const build = 'v200';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -5074,6 +5132,224 @@ async function bellPoll() {
 bellTimer = setInterval(() => { if (!document.hidden) bellPoll(); }, BELL_POLL_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) bellPoll(); });
 setTimeout(bellPoll, 1500);
+// Voice calls between friends. The call button is in a friend's conversation.
+// The accounts server only passes the connection details between the two phones (call_* actions, see server/sql/cc_calls.sql).
+// The voice then goes directly between the phones (WebRTC). Calls work while the app is open.
+const CALL_RING_MS = 3000;     // how often a phone that is not in a call checks for an incoming call
+const CALL_CHECK_MS = 1500;    // how often a phone in a call checks on it
+const CALL_ICE_WAIT_MS = 3000; // longest wait for a phone to find its connection routes
+const CALL_ICE = [{ urls: 'stun:stun.l.google.com:19302' }];
+let call = null;               // the call on this phone, or null
+let ringBusy = false;
+
+function callToken() { return ME ? tokenFor(ME.key) : ''; }
+function callFmt(ms) {
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function callSupported() {
+  return !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+}
+function callMic() {
+  return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
+}
+function callMicError(e) {
+  if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) return 'Allow the microphone to make calls.';
+  if (e && e.name === 'NotFoundError') return 'No microphone was found on this phone.';
+  return 'The microphone could not be used.';
+}
+// Waits until the phone has found its connection routes, so the offer or answer carries them.
+// This avoids sending the routes one at a time. It stops waiting after a few seconds either way.
+function callIceDone(pc) {
+  return new Promise(resolve => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const done = () => { clearTimeout(timer); pc.removeEventListener('icegatheringstatechange', check); resolve(); };
+    const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+    const timer = setTimeout(done, CALL_ICE_WAIT_MS);
+    pc.addEventListener('icegatheringstatechange', check);
+  });
+}
+function callPeer(stream) {
+  const pc = new RTCPeerConnection({ iceServers: CALL_ICE });
+  stream.getAudioTracks().forEach(t => pc.addTrack(t, stream));
+  pc.ontrack = e => {
+    const a = $('callAudio');
+    a.srcObject = e.streams[0] || new MediaStream([e.track]);
+    a.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    const c = call;
+    if (!c || c.pc !== pc || c.ended) return;
+    if (pc.connectionState === 'connected' && c.state !== 'active') {
+      c.state = 'active';
+      c.since = Date.now();
+      c.clock = setInterval(() => callClockTick(c), 1000);
+      callShow(c);
+    } else if (pc.connectionState === 'failed') {
+      callDrop(c);
+    }
+  };
+  return pc;
+}
+function callClockTick(c) {
+  if (call === c && c.state === 'active') $('callState').textContent = callFmt(Date.now() - c.since);
+}
+function callEndText(c, reason) {
+  if (c.role === 'callee') {
+    if (reason === 'lost') return 'The call dropped.';
+    if (reason === 'hangup') return 'Call ended.';
+    return 'Missed call from ' + c.name + '.';
+  }
+  if (reason === 'declined') return c.name + ' declined the call.';
+  if (reason === 'missed') return 'No answer.';
+  if (reason === 'lost') return 'The call dropped.';
+  return 'Call ended.';
+}
+// Shows the call screen for the call's state.
+function callShow(c) {
+  $('call').hidden = false;
+  $('callName').textContent = c.name;
+  $('callAv').textContent = dmInitial(c.name);
+  $('callRing').hidden = c.state !== 'ringing';
+  $('callLive').hidden = c.state === 'ringing';
+  $('callState').textContent = c.state === 'ringing' ? 'Incoming voice call'
+    : c.state === 'calling' ? 'Calling…'
+    : c.state === 'connecting' ? 'Connecting…'
+    : callFmt(Date.now() - c.since);
+}
+// Ends this phone's side of the call. A message, if given, stays on screen for a moment.
+function callFinish(c, msg) {
+  if (!c || c.ended) return;
+  c.ended = true;
+  clearInterval(c.timer);
+  clearInterval(c.clock);
+  if (c.pc) { c.pc.onconnectionstatechange = null; c.pc.close(); }
+  if (c.stream) c.stream.getTracks().forEach(t => t.stop());
+  if (call === c) call = null;
+  $('callAudio').srcObject = null;
+  if (!msg) { $('call').hidden = true; return; }
+  $('callRing').hidden = true;
+  $('callLive').hidden = true;
+  $('callState').textContent = msg;
+  setTimeout(() => { if (call === null) $('call').hidden = true; }, 2500);
+}
+// Tells the server the call is over, then ends this side.
+function callFail(c, msg) {
+  if (c.id && ME) accountApi('call_end', { token: callToken(), id: c.id });
+  callFinish(c, msg);
+}
+function callDrop(c) { callFail(c, 'The call dropped.'); }
+
+// Calling a friend (from the conversation).
+async function callStart() {
+  if (!dm || !ME) return;
+  if (call) return dmError('You are already on a call.');
+  if (!callSupported()) return dmError('Calls are not supported in this browser.');
+  const who = { key: dm.key, name: dm.name };
+  const token = callToken();
+  let stream;
+  try { stream = await callMic(); }
+  catch (e) { return dmError(callMicError(e)); }
+  if (call || !dm || dm.key !== who.key) { stream.getTracks().forEach(t => t.stop()); return; }
+  const c = {
+    id: null, role: 'caller', key: who.key, name: who.name, offer: '', answer: '',
+    pc: null, stream, state: 'calling', timer: null, clock: null, since: 0,
+    answered: false, answering: false, ended: false, busy: false,
+  };
+  call = c;
+  c.pc = callPeer(stream);
+  callShow(c);
+  try {
+    await c.pc.setLocalDescription(await c.pc.createOffer());
+    await callIceDone(c.pc);
+  } catch (e) { return callFinish(c, 'The call could not be started.'); }
+  if (c.ended) return;
+  const r = await accountApi('call_start', { token, key: who.key, offer: c.pc.localDescription.sdp });
+  if (c.ended) { if (r.call) accountApi('call_end', { token, id: r.call.id }); return; }
+  if (r.error) return callFinish(c, r.message || 'The call could not be started.');
+  c.id = r.call.id;
+  c.timer = setInterval(() => callTick(c), CALL_CHECK_MS);
+}
+
+// A call that is ringing on this phone (someone is calling it).
+function startRing(info) {
+  const c = {
+    id: info.id, role: 'callee', key: info.key, name: info.name, offer: info.offer, answer: '',
+    pc: null, stream: null, state: 'ringing', timer: null, clock: null, since: 0,
+    answered: false, answering: false, ended: false, busy: false,
+  };
+  call = c;
+  c.timer = setInterval(() => callTick(c), CALL_CHECK_MS);
+  callShow(c);
+  if (navigator.vibrate) navigator.vibrate([400, 250, 400]);
+}
+async function ringPoll() {
+  if (ringBusy || call || !ME || document.hidden) return;
+  ringBusy = true;
+  const r = await accountApi('call_incoming', { token: callToken() });
+  ringBusy = false;
+  if (call || !ME || r.error || !r.call) return;
+  startRing(r.call);
+}
+async function callAnswer() {
+  const c = call;
+  if (!c || c.role !== 'callee' || c.state !== 'ringing' || c.answering) return;
+  c.answering = true;
+  c.state = 'connecting';
+  callShow(c);
+  let stream;
+  try { stream = await callMic(); }
+  catch (e) { return callFail(c, callMicError(e)); }
+  if (c.ended) { stream.getTracks().forEach(t => t.stop()); return; }
+  c.stream = stream;
+  c.pc = callPeer(stream);
+  try {
+    await c.pc.setRemoteDescription({ type: 'offer', sdp: c.offer });
+    await c.pc.setLocalDescription(await c.pc.createAnswer());
+    await callIceDone(c.pc);
+  } catch (e) { return callFail(c, 'The call could not be answered.'); }
+  if (c.ended) return;
+  const r = await accountApi('call_answer', { token: callToken(), id: c.id, answer: c.pc.localDescription.sdp });
+  if (c.ended) return;
+  if (r.error) return callFail(c, r.message || 'The call could not be answered.');
+}
+function callDecline() {
+  const c = call;
+  if (!c || c.role !== 'callee' || c.state !== 'ringing') return;
+  if (ME) accountApi('call_end', { token: callToken(), id: c.id });
+  callFinish(c, null);
+}
+function callHang() {
+  const c = call;
+  if (!c) return;
+  if (c.id && ME) accountApi('call_end', { token: callToken(), id: c.id });
+  callFinish(c, c.state === 'active' ? 'Call ended.' : null);
+}
+
+// Checks on the call every few seconds: the other side may have ended it, or answered it.
+async function callTick(c) {
+  if (c.ended || !c.id || c.busy || !ME) return;
+  c.busy = true;
+  const r = await accountApi('call_check', { token: callToken(), id: c.id });
+  c.busy = false;
+  if (c.ended || r.error) return;
+  const s = r.call;
+  if (s.status === 'ended') return callFinish(c, callEndText(c, s.end_reason));
+  if (c.role === 'caller' && s.status === 'active' && s.answer && !c.answered) {
+    c.answered = true;
+    try { await c.pc.setRemoteDescription({ type: 'answer', sdp: s.answer }); }
+    catch (e) { return callDrop(c); }
+    c.state = 'connecting';
+    callShow(c);
+  }
+}
+
+$('dmCall').onclick = callStart;
+$('callAnswer').onclick = callAnswer;
+$('callDecline').onclick = callDecline;
+$('callHang').onclick = callHang;
+setInterval(() => { if (!document.hidden) ringPoll(); }, CALL_RING_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ringPoll(); });
 // Profile screen (TikTok style): photo, name, status, bio, friends, and a username that changes once every 30 days.
 const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/;
 let prKey = null, prViewOnly = false, prPhoto = null, prLetter = '', prFrom = 'home', prEditing = false;
