@@ -198,6 +198,7 @@ button:disabled{opacity:.35;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button[hidden]{display:none!important}
 #clipActs button{flex:1 1 0;min-width:0}
+#keyActs button{flex:1 1 0;min-width:0}
 .volBar{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 14px 0 6px}
 .volBar .sl{flex:1;min-width:0}
 #volVal{font-size:14px;font-weight:700;min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
@@ -250,6 +251,13 @@ button:disabled{opacity:.35;cursor:default}
 @keyframes trSlide{0%{transform:translateX(12px);opacity:0}50%,100%{transform:translateX(0);opacity:1}}
 /* Cut marker: a white line between two clips with a round button in the middle */
 .seam{position:absolute;top:0;bottom:0;width:0;pointer-events:none;z-index:4}
+/* Keyframe diamonds on a clip (tap one to go to it), and the trim edges of the selected clip */
+.kd{position:absolute;top:0;bottom:0;width:18px;margin-left:-9px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none}
+.kd::after{content:"";width:8px;height:8px;background:#ffd166;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.trim{position:absolute;top:0;bottom:0;width:18px;z-index:5;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;background:rgba(255,255,255,.22)}
+.trimL{left:0;border-radius:6px 0 0 6px}
+.trimR{right:0;border-radius:0 6px 6px 0}
+.trim span{width:4px;height:55%;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .seam i{position:absolute;top:4px;bottom:4px;left:-1px;width:2px;background:#fff}
 .seam button{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--surface);color:#fff;display:grid;place-items:center;pointer-events:auto}
 .seam button.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
@@ -899,6 +907,11 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     </div>
     <button id="addMore">Add Photos and Videos</button>
   </section>
+  <section class="panel" id="p-keys" hidden>
+    <div class="row2">Size<div class="sl" id="kf-s" data-min="50" data-max="200" data-step="1"><i></i></div></div>
+    <div class="row2">Turn<div class="sl" id="kf-r" data-min="-180" data-max="180" data-step="1"><i></i></div></div>
+    <p class="sub" style="margin:0">Drag the picture on the stage to move it. Each change is saved as a key where the bar is.</p>
+  </section>
 
   <nav class="tabs" id="mainTabs">
     <button data-tab="edit" class="on"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Edit</span></button>
@@ -945,7 +958,14 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <button id="clipDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete</span></button>
     <button id="clipFx"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg><span>Effects</span></button>
     <button id="clipAnim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg><span>Animate</span></button>
+    <button id="clipKeys"><svg viewBox="0 0 24 24"><path d="M12 3l6 9-6 9-6-9z"/></svg><span>Keys</span></button>
     <button id="clipVol" hidden><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Volume</span></button>
+  </nav>
+  <nav class="tabs" id="keyActs" style="display:none!important">
+    <button id="keyBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
+    <button id="keyAdd"><svg viewBox="0 0 24 24"><path d="M12 3l6 9-6 9-6-9z"/></svg><span>Add key</span></button>
+    <button id="keyDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete key</span></button>
+    <button id="keyReset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg><span>Reset</span></button>
   </nav>
   <nav class="tabs" id="volActs" style="display:none!important">
     <button id="volBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back</span></button>
@@ -992,6 +1012,8 @@ let clips = [], cur = 0, t = 0, imgT = 0, playing = false;
 let pending = null, playAfterLoad = false, scrubT = null, scrubF = null, stageDrag = null, dragging = false;
 let selId = null;
 let projects = [], curProject = null, pressTimer = null, skipClick = false, menuProject = null, last = performance.now();
+// Keyframes and trim edges: keyMode is on while the Keys bar is open; keyDrag moves the picture; trimDrag moves a clip edge
+let keyMode = false, keyDrag = null, trimDrag = null;
 
 const newId = () => Math.random().toString(36).slice(2);
 const spd = c => c.type === 'image' ? 1 : (c.speed || 1);
@@ -1097,11 +1119,56 @@ function applyClipEffect() {
   const c = clips[cur];
   if (!c) return;
   const local = clamp(t - startOf(cur), 0, dur(c));
-  const fx = clipEffect(c, local), tr = transFx(cur, local);
-  const s = fx.s * tr.s;
+  const fx = clipEffect(c, local), tr = transFx(cur, local), kv = kfAt(c, local);
+  const s = fx.s * tr.s * kv.s;
   const W = stage.clientWidth;
-  const tf = (tr.x ? `translateX(${tr.x.toFixed(2)}%) ` : '') + `translate(${(tr.jx * W).toFixed(2)}px, ${(tr.jy * W).toFixed(2)}px) ` + shakeCss() + `rotate(${c.adj.r}deg)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : '');
+  const tf = (tr.x ? `translateX(${tr.x.toFixed(2)}%) ` : '') + `translate(${((tr.jx + kv.x) * W).toFixed(2)}px, ${((tr.jy + kv.y) * W).toFixed(2)}px) ` + shakeCss() + `rotate(${(c.adj.r + kv.r).toFixed(2)}deg)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : '');
   for (const el of [vid, vidNext, pimg]) { el.style.opacity = fx.a * tr.a; el.style.transform = tf; el.style.filter = look(c); }
+}
+// Keyframes: the picture's place (x and y, as fractions of the frame's width), its size (s, 1 = normal) and its extra turn (r, degrees).
+// c.kf = [{ t, x, y, s, r }], sorted by t, where t is seconds into the clip on the timeline (after speed). Between two keys the
+// values ease in and out. Before the first key and after the last one they hold. The preview and the export use the same values.
+const KF_BASE = { x: 0, y: 0, s: 1, r: 0 };
+const kfVals = v => ({ x: v.x, y: v.y, s: v.s, r: v.r });
+const kfCopy = c => c.kf ? c.kf.map(k => ({ ...k })) : undefined;
+function kfAt(c, local) {
+  const k = c && c.kf;
+  if (!k || !k.length) return KF_BASE;
+  if (local <= k[0].t) return k[0];
+  const last = k[k.length - 1];
+  if (local >= last.t) return last;
+  let i = 1;
+  while (k[i].t < local) i++;
+  const a = k[i - 1], b = k[i];
+  const u = b.t > a.t ? (local - a.t) / (b.t - a.t) : 1;
+  const e = u * u * (3 - 2 * u); // ease in and out
+  return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, s: a.s + (b.s - a.s) * e, r: a.r + (b.r - a.r) * e };
+}
+// Change the picture at a point in the clip. A key is made there if none is close by, starting from the value the picture has at that point.
+// Returns true when a new key was made.
+function kfSet(c, local, patch) {
+  if (!c.kf) c.kf = [];
+  const at = clamp(local, 0, dur(c));
+  let key = c.kf.find(k => Math.abs(k.t - at) < 0.04);
+  let made = false;
+  if (!key) {
+    if (!c.kf.length && at > 0.04) c.kf.push({ t: 0, ...KF_BASE }); // the first key sits at the start, so a change eases in from normal
+    key = { t: at, ...kfVals(kfAt(c, at)) };
+    c.kf.push(key);
+    c.kf.sort((a, b) => a.t - b.t);
+    made = true;
+  }
+  Object.assign(key, patch);
+  return made;
+}
+// After a trim, keys move with the footage they belong to. cut0 is how much was cut off the start, in clip seconds.
+function kfTrim(c, cut0) {
+  if (!c.kf || !c.kf.length) return;
+  const old = c.kf.map(k => ({ ...k })), T = dur(c), probe = { kf: old };
+  const out = [{ t: 0, ...kfVals(kfAt(probe, cut0)) }];
+  old.forEach(k => { const nt = k.t - cut0; if (nt > 0.001 && nt < T - 0.001) out.push({ t: nt, ...kfVals(k) }); });
+  out.push({ t: T, ...kfVals(kfAt(probe, cut0 + T)) });
+  c.kf = out;
 }
 // Show or hide a video without display:none, so a hidden video keeps its picture ready
 function showVideo(el, on) { el.classList.toggle('off', !on); }
@@ -1266,6 +1333,7 @@ onVid('error', function () { if (this !== vid) return;
 onVid('loadedmetadata', function () { if (this !== vid) return;
   const c = clips[cur];
   if (c && c.type === 'video' && !(c.out > c.in) && isFinite(vid.duration)) c.out = vid.duration;
+  if (c && c.type === 'video' && isFinite(vid.duration)) c.srcMax = vid.duration; // the whole source: a trim can reach it
   if (pending !== null) { vid.currentTime = pending; pending = null; }
   if (playAfterLoad) { playAfterLoad = false; if (playing) vid.play().catch(err => note('Playback problem: ' + err.message)); }
   renderCards();
@@ -1388,6 +1456,7 @@ function tick(now) {
   syncAudio();
   syncOverlay();
   applyClipEffect();
+  if (keyMode) syncKeyPanel();
   drawHead();
   if (!progDrag) drawProg();
   const sec = Math.floor(t);
@@ -1403,8 +1472,8 @@ tl.addEventListener('pointerdown', e => {
     selId = cd.dataset.id;
     const idx = clips.findIndex(c => c.id === selId);
     if (idx >= 0 && idx !== cur) loadClip(idx);
+    if (!keyMode) setBar('clip'); // in Keys mode the Keys bar stays, so the playhead can be moved to set keys
     renderCards();
-    setBar('clip');
   }
   if (!clips.length) return;
   dragging = true;
@@ -1425,13 +1494,25 @@ tl.addEventListener('pointercancel', endTl);
 // Drag on the video to scrub, relative to where the finger started
 const stageEl = stage;
 stageEl.addEventListener('pointerdown', e => {
-  if (e.target.closest('#p-overlay, #p-anim, #p-text')) return; // let the overlay and text controls use their own touches
+  if (e.target.closest('#p-overlay, #p-anim, #p-text, #p-keys')) return; // let the overlay, text and keys controls use their own touches
   if (!clips.length) return;
   if (playing) togglePlay();
+  if (keyMode && clips[cur]) { // Keys mode: dragging moves the picture, and the change is kept as a key where the bar is
+    const c = clips[cur], local = clamp(t - startOf(cur), 0, dur(c)), v = kfAt(c, local);
+    keyDrag = { c, local, x: e.clientX, y: e.clientY, sx: v.x, sy: v.y, W: stageEl.clientWidth || 1 };
+    stageEl.setPointerCapture(e.pointerId);
+    return;
+  }
   stageDrag = { x: e.clientX, t: t };
   stageEl.setPointerCapture(e.pointerId);
 });
 stageEl.addEventListener('pointermove', e => {
+  if (keyDrag) {
+    const k = keyDrag;
+    if (kfSet(k.c, k.local, { x: k.sx + (e.clientX - k.x) / k.W, y: k.sy + (e.clientY - k.y) / k.W })) renderCards(); // a new key shows its diamond
+    applyClipEffect();
+    return;
+  }
   if (!stageDrag) return;
   const W = stageEl.clientWidth || 1, T = total();
   const dx = e.clientX - stageDrag.x;
@@ -1439,7 +1520,10 @@ stageEl.addEventListener('pointermove', e => {
   t = scrubT;
   drawHead();
 });
-const endStage = () => { stageDrag = null; settle(); };
+const endStage = () => {
+  if (keyDrag) { keyDrag = null; renderCards(); return; }
+  stageDrag = null; settle();
+};
 stageEl.addEventListener('pointerup', endStage);
 stageEl.addEventListener('pointercancel', endStage);
 
@@ -1470,6 +1554,13 @@ function renderCards() {
     }
     const lab = document.createElement('span'); lab.className = 'cardLabel'; lab.textContent = label;
     d.appendChild(lab);
+    if (c.kf && c.kf.length && dur(c) > 0) c.kf.forEach(k => { // a diamond for each key; tap one to go to that point
+      const kd = document.createElement('b'); kd.className = 'kd';
+      kd.style.left = (clamp(k.t / dur(c), 0, 1) * 100) + '%';
+      kd.addEventListener('pointerdown', e => { e.stopPropagation(); jumpKey(c, k.t); });
+      d.appendChild(kd);
+    });
+    if (c.id === selId && ($('clipActs').style.display === 'flex' || keyMode)) { d.appendChild(trimHandle(c, 'l')); d.appendChild(trimHandle(c, 'r')); }
     cards.appendChild(d);
   });
   // A line with a round button at each cut: tap it to pick the transition into the next clip
@@ -1496,6 +1587,75 @@ function renderCards() {
   renderOvBlock();
   renderShake();
   drawHead();
+}
+
+// Trim edges on the selected clip: drag the left or right edge. Video trims inside its footage; a photo's length changes.
+function trimHandle(c, side) {
+  const h = document.createElement('b');
+  h.className = 'trim ' + (side === 'l' ? 'trimL' : 'trimR');
+  h.innerHTML = '<span></span>';
+  h.addEventListener('pointerdown', e => trimStart(e, c, side));
+  h.addEventListener('pointermove', trimMove);
+  h.addEventListener('pointerup', trimEnd);
+  h.addEventListener('pointercancel', trimEnd);
+  return h;
+}
+function trimStart(e, c, side) {
+  e.stopPropagation(); e.preventDefault();
+  if (playing) togglePlay();
+  const h = e.currentTarget;
+  trimDrag = { c, side, x: e.clientX, in0: c.in, out0: c.out, card: h.parentElement, px: cards.getBoundingClientRect().width / Math.max(total(), 0.001) };
+  h.setPointerCapture(e.pointerId);
+}
+function trimMove(e) {
+  const k = trimDrag;
+  if (!k) return;
+  const c = k.c, sp = spd(c), d = (e.clientX - k.x) / k.px; // d: timeline seconds the finger moved
+  if (c.type === 'image') {
+    if (k.side === 'l') c.in = clamp(k.in0 + d, k.out0 - 10, k.out0 - 0.3);
+    else c.out = k.in0 + clamp(k.out0 - k.in0 + d, 0.3, 10);
+  } else if (k.side === 'l') {
+    c.in = clamp(k.in0 + d * sp, 0, k.out0 - 0.3 * sp);
+  } else {
+    c.out = clamp(k.out0 + d * sp, k.in0 + 0.3 * sp, Math.max(c.srcMax ?? k.out0, k.in0 + 0.3 * sp));
+  }
+  if (k.card) k.card.style.flex = String(Math.max(dur(c), 0.05));
+}
+function trimEnd() {
+  const k = trimDrag;
+  if (!k) return;
+  trimDrag = null;
+  const c = k.c;
+  if (c.in === k.in0 && c.out === k.out0) return; // a tap, not a trim
+  kfTrim(c, (c.in - k.in0) / spd(c));
+  renderCards();
+  settle();
+}
+// Keyframe controls: Size and Turn change the key where the bar is
+function syncKeyPanel() {
+  const c = clips[cur];
+  if (!c) return;
+  const v = kfAt(c, clamp(t - startOf(cur), 0, dur(c)));
+  setSlider($('kf-s'), Math.round(v.s * 100));
+  setSlider($('kf-r'), Math.round(v.r));
+}
+function keyChange(patch) {
+  const c = clips[cur];
+  if (!c || !keyMode) return;
+  if (kfSet(c, clamp(t - startOf(cur), 0, dur(c)), patch)) renderCards();
+  applyClipEffect();
+}
+bindSlider($('kf-s'), v => keyChange({ s: v / 100 }));
+bindSlider($('kf-r'), v => keyChange({ r: v }));
+// Tapping a diamond moves the playhead to that key
+function jumpKey(c, at) {
+  const i = clips.indexOf(c);
+  if (i < 0) return;
+  if (playing) togglePlay();
+  selId = c.id;
+  seek(startOf(i) + Math.min(at, dur(c) - 0.02), false);
+  if (!keyMode) setBar('clip');
+  renderCards();
 }
 
 // Tabs and panels
@@ -1577,7 +1737,12 @@ function splitAtBar(i) {
   const off = t - startOf(i);
   if (off < 0.1 || off > dur(c) - 0.1) { note('Move the bar inside the clip to split it.'); return; }
   const cut = c.type === 'image' ? c.in + off : c.in + off * spd(c);
-  const b = { ...c, adj: { ...c.adj }, id: newId(), in: cut, trans: null };
+  const b = { ...c, adj: { ...c.adj }, id: newId(), in: cut, trans: null, kf: undefined };
+  if (c.kf && c.kf.length) { // keys split with the clip: each half starts and ends at the picture's place at the bar
+    const v = kfVals(kfAt(c, off));
+    b.kf = [{ t: 0, ...v }, ...c.kf.filter(k => k.t > off + 0.001).map(k => ({ ...k, t: k.t - off }))];
+    c.kf = [...c.kf.filter(k => k.t < off - 0.001).map(k => ({ ...k })), { t: off, ...v }];
+  }
   c.out = cut;
   clips.splice(i + 1, 0, b);
   cur = i;
@@ -1595,7 +1760,7 @@ $('clipSplit').onclick = () => {
 $('dup').onclick = () => {
   const c = clips[cur];
   if (!c) return;
-  clips.splice(cur + 1, 0, { ...c, adj: { ...c.adj }, id: newId() });
+  clips.splice(cur + 1, 0, { ...c, adj: { ...c.adj }, id: newId(), kf: kfCopy(c) });
   renderCards();
 };
 $('del').onclick = () => {
@@ -1772,11 +1937,11 @@ async function exportVideo() {
       const dw = turned ? sh : sw, dh = turned ? sw : sh;
       const s = Math.min(cv.width / dw, cv.height / dh);
       const loc = mode === 'video' ? clamp((v.currentTime - ec.in) / spd(ec), 0, dur(ec)) : (performance.now() - ecImgT0) / 1000;
-      const fx = clipEffect(ec, loc), tr = transFx(clips.indexOf(ec), loc);
+      const fx = clipEffect(ec, loc), tr = transFx(clips.indexOf(ec), loc), kv = kfAt(ec, loc);
       ctx.save();
-      ctx.translate(cv.width / 2 + ((tr.x / 100) + tr.jx) * cv.width, cv.height / 2 + tr.jy * cv.width);
-      ctx.rotate(ec.adj.r * Math.PI / 180);
-      ctx.scale(fx.s * tr.s, fx.s * tr.s);
+      ctx.translate(cv.width / 2 + ((tr.x / 100) + tr.jx + kv.x) * cv.width, cv.height / 2 + (tr.jy + kv.y) * cv.width);
+      ctx.rotate((ec.adj.r + kv.r) * Math.PI / 180);
+      ctx.scale(fx.s * tr.s * kv.s, fx.s * tr.s * kv.s);
       ctx.globalAlpha = fx.a * tr.a;
       ctx.filter = look(ec);
       ctx.drawImage(src, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
@@ -2146,8 +2311,10 @@ let clipMode = false;
 function setBar(show) {
   const mode = show === true ? 'ov' : show === false ? 'main' : show;
   clipMode = mode === 'clip';
+  keyMode = mode === 'keys';
+  $('p-keys').hidden = !keyMode;
   if (mode === 'clip') { const c = clips.find(x => x.id === selId); $('clipVol').hidden = !c || c.type !== 'video'; }
-  const rows = { main: mainTabs, ov: ovActs, clip: $('clipActs'), audio: $('audioActs'), vol: $('volActs'), shake: $('shakeActs'), shakeEdit: $('shakeEditActs'), fx: $('fxActs'), trans: $('transActs') };
+  const rows = { main: mainTabs, ov: ovActs, clip: $('clipActs'), keys: $('keyActs'), audio: $('audioActs'), vol: $('volActs'), shake: $('shakeActs'), shakeEdit: $('shakeEditActs'), fx: $('fxActs'), trans: $('transActs') };
   for (const k in rows) rows[k].style.setProperty('display', k === mode ? 'flex' : 'none', 'important');
 }
 function showOvActs() {
@@ -2161,6 +2328,37 @@ $('clipBack').onclick = () => { selId = null; setBar(false); renderCards(); };
 $('clipSound').onclick = () => { setBar(false); document.querySelector('#mainTabs button[data-tab="audio"]').click(); };
 $('clipDel').onclick = () => { setBar(false); $('delSel').click(); };
 $('clipFx').onclick = () => { setBar(false); document.querySelector('#mainTabs button[data-tab="filters"]').click(); };
+// Keys: the Keys bar works on the clip under the playhead. Dragging the picture, Size and Turn all save a key where the bar is.
+$('clipKeys').onclick = () => {
+  const i = clips.findIndex(c => c.id === selId);
+  if (i < 0) { note('Tap a clip first, then add keys to it.'); return; }
+  if (i !== cur) seek(startOf(i), false);
+  ['adjust', 'speed', 'clip', 'overlay'].forEach(n => $('p-' + n).hidden = true);
+  setBar('keys');
+  syncKeyPanel();
+};
+$('keyBack').onclick = () => setBar('clip');
+$('keyAdd').onclick = () => {
+  const c = clips[cur];
+  if (!c) return;
+  if (kfSet(c, clamp(t - startOf(cur), 0, dur(c)), {})) { renderCards(); note('Key added where the bar is.'); }
+  else note('There is already a key where the bar is.');
+};
+$('keyDel').onclick = () => {
+  const c = clips[cur];
+  if (!c || !c.kf) return;
+  const at = clamp(t - startOf(cur), 0, dur(c)), before = c.kf.length;
+  c.kf = c.kf.filter(k => Math.abs(k.t - at) >= 0.04);
+  if (c.kf.length === before) { note('No key where the bar is.'); return; }
+  renderCards();
+};
+$('keyReset').onclick = () => {
+  const c = clips[cur];
+  if (!c || !c.kf || !c.kf.length) return;
+  c.kf = [];
+  renderCards();
+  note('All keys on this clip are removed.');
+};
 // Volume: 0 to 100% for the selected video clip; it changes the preview and the export
 $('clipVol').onclick = () => {
   const c = clips.find(x => x.id === selId);
@@ -2920,7 +3118,7 @@ async function aiRun() {
 }
 
 // Copies that can be put back exactly (undo)
-function aiCopy(list) { return list.map(c => ({ ...c, adj: { ...c.adj }, trans: c.trans ? { ...c.trans } : null })); }
+function aiCopy(list) { return list.map(c => ({ ...c, adj: { ...c.adj }, trans: c.trans ? { ...c.trans } : null, kf: kfCopy(c) })); }
 function aiSnapshot() { return { clips: aiCopy(clips), shake: shake ? { ...shake } : null, t, selId }; }
 // After the clips change: keep the playhead and the video in step with the timeline
 function aiFinishTimeline() {
