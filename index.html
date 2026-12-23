@@ -121,8 +121,14 @@ button:disabled{opacity:.35;cursor:default}
 .aiGo{flex:1;height:44px;border-radius:14px;border:none;background:var(--pri);color:var(--pri-ink);font:inherit;font-weight:700}
 .aiGo:disabled{opacity:.5}
 .aiCancel{flex:1;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-weight:600}
-.aiReply{margin:12px 0 0;font-size:15px;line-height:1.4;color:var(--text)}
+.aiReply{margin:12px 0 0;font-size:15px;line-height:1.4;color:var(--text);white-space:pre-line}
 .aiList{margin:10px 0 0;padding-left:20px;font-size:14px;line-height:1.6;color:var(--muted)}
+.aiLabel{margin:12px 0 0;font-size:13px;font-weight:600;color:var(--muted)}
+.aiTrace{margin-top:12px}
+.aiTrace li.bad{font-style:italic;color:var(--text)}
+.aiChips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.aiChip{flex:0 0 auto;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px;white-space:nowrap}
+.aiChip:disabled{opacity:.5}
 #home .hm-row{width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 12px;border:none;border-radius:0;border-top:1px solid var(--line);background:none;text-align:left}
 #home .hm-row:first-child{border-top:none}
 #home .hm-row:active{background:var(--surface2)}
@@ -831,8 +837,12 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <div class="aiHead"><span class="aiTitle" id="aiTitle"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aiG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ab4ff"/><stop offset=".5" stop-color="#b28cff"/><stop offset="1" stop-color="#ff8fb8"/></linearGradient></defs><path fill="url(#aiG2)" d="M12 2.5c.7 5.1 4.4 8.8 9.5 9.5-5.1.7-8.8 4.4-9.5 9.5-.7-5.1-4.4-8.8-9.5-9.5 5.1-.7 8.8-4.4 9.5-9.5z"/></svg>AI edit</span><button class="sq" id="aiClose" aria-label="Close">&#10005;</button></div>
     <div id="aiBody" hidden>
       <textarea id="aiInput" class="aiInput" rows="3" placeholder="Tell the AI what to change, like: make the first clip faster and fade into the second"></textarea>
-      <div class="aiRow"><button class="aiGo" id="aiGo">Send</button></div>
+      <div class="aiRow"><button class="aiGo" id="aiGo">Send</button><button class="aiCancel" id="aiStop" hidden>Stop</button></div>
+      <div class="aiChips" id="aiChips"></div>
       <p class="aiReply" id="aiReply" hidden></p>
+      <p class="aiLabel" id="aiStepsHead" hidden>Steps</p>
+      <ul class="aiList aiTrace" id="aiTrace" hidden></ul>
+      <p class="aiLabel" id="aiPlanHead" hidden>Ready to apply</p>
       <ul class="aiList" id="aiList" hidden></ul>
       <div class="aiRow" id="aiApplyRow" hidden><button class="aiGo" id="aiApply">Apply changes</button><button class="aiCancel" id="aiDiscard">Discard</button></div>
       <div class="aiRow" id="aiUndoRow" hidden><button class="aiCancel" id="aiUndo">Undo last AI change</button></div>
@@ -3541,13 +3551,26 @@ $('codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') tryCode();
 // Who has Deluxe: the app's owner, or anyone who entered the passcode on this phone. Paid subscribers will count here once billing exists.
 function hasDeluxe() { return appOwner || codeUnlocked(); }
 
-// AI edits (Deluxe only). The AI reads the timeline as numbers and replies with edits this app can make.
-// Nothing changes until Apply. Undo brings back the timeline from before the last Apply.
+// AI edits (Deluxe only). The AI reads the timeline and makes its changes through tools. A tool only stages a change:
+// the list waits until the person taps Apply. Undo brings back the timeline from before the last Apply.
 const AI_SPEEDS = [0.25, 0.5, 1, 2, 4];
 const AI_TRANS = ['none', 'fade', 'zoom', 'slide', 'shake'];
-let aiPlan = [];   // checked actions waiting for Apply
-let aiUndo = null; // the timeline from before the last Apply
-let aiLast = null; // the last exchange, so a follow-up such as "now make it slower" knows what came before
+const AI_MAX_CALLS = 24; // tool calls in one request
+const AI_MAX_PLAN = 16;  // changes waiting for Apply
+const AI_KEEP = 4;       // earlier exchanges sent again with each new request
+const AI_IDEAS = [
+  ['Tighten the cuts', 'Trim each clip a little so the cuts feel quick. Keep at least half a second of every clip.'],
+  ['Fade between clips', 'Put a fade into every clip after the first.'],
+  ['Speed up', 'Speed up every video clip to 2x.'],
+  ['Add a vignette', 'Add the vignette effect to every clip.'],
+  ['Punchier colors', 'Raise the color to 140 and the contrast to 115 on every clip.']
+];
+let aiPlan = [];     // staged changes, waiting for Apply
+let aiUndo = null;   // the timeline from before the last Apply
+let aiHistory = [];  // earlier exchanges ({request, reply}), so "now make it slower" makes sense
+let aiBusy = false;  // one request at a time
+let aiCtl = null;    // AbortController for the request in progress
+let aiCalls = 0;     // tool calls made in the request in progress
 
 function aiOpen() {
   if (!hasDeluxe()) return;
@@ -3555,18 +3578,42 @@ function aiOpen() {
   $('aiBody').hidden = false;
   $('aiInput').value = ''; // a request that was sent is never left in the box
   $('aiReply').hidden = true;
+  $('aiTrace').textContent = '';
+  $('aiTrace').hidden = true;
+  $('aiStepsHead').hidden = true;
   aiShowPlan(null);
+  aiBusyUi();
   $('aiUndoRow').hidden = !aiUndo;
   $('aiInput').focus();
 }
-function aiClose() { $('aiSheet').hidden = true; aiPlan = []; }
+function aiClose() {
+  if (aiCtl) aiCtl.abort(); // closing the sheet stops a request in progress
+  $('aiSheet').hidden = true;
+  aiShowPlan(null);         // changes that were never applied are dropped
+}
+function aiBusyUi() {
+  $('aiGo').disabled = aiBusy;
+  $('aiStop').hidden = !aiBusy;
+  $('aiChips').hidden = aiBusy;
+  ['aiApply', 'aiDiscard', 'aiUndo'].forEach(id => { $(id).disabled = aiBusy; });
+}
 function aiSay(msg) { const r = $('aiReply'); r.textContent = msg; r.hidden = false; }
+function aiLogStep(msg, bad) {
+  const list = $('aiTrace');
+  const li = document.createElement('li');
+  li.textContent = msg;
+  if (bad) li.className = 'bad';
+  list.appendChild(li);
+  list.hidden = false;
+  $('aiStepsHead').hidden = false;
+}
 function aiShowPlan(plan) {
   aiPlan = plan || [];
   const list = $('aiList');
   list.textContent = '';
   aiPlan.forEach(a => { const li = document.createElement('li'); li.textContent = a.text; list.appendChild(li); });
   list.hidden = !aiPlan.length;
+  $('aiPlanHead').hidden = !aiPlan.length;
   $('aiApplyRow').hidden = !aiPlan.length;
 }
 
@@ -3575,43 +3622,163 @@ function aiIndexAt(tt) {
   for (let k = 0; k < clips.length; k++) if (tt < startOf(k) + dur(clips[k])) return k;
   return Math.max(0, clips.length - 1);
 }
-function aiPrompt(request) {
-  const i = aiIndexAt(t);
-  const playhead = clips.length ? { clip: i + 1, secondsIntoClip: +clamp(t - startOf(i), 0, dur(clips[i])).toFixed(2) } : null;
-  const timeline = clips.map((c, k) => ({
-    clip: k + 1,
-    type: c.type,
-    startsAt: +startOf(k).toFixed(2),
-    seconds: +dur(c).toFixed(2),
-    speed: c.type === 'video' ? (c.speed || 1) : null,
-    brightness: c.adj.b, contrast: c.adj.c, color: c.adj.s, iceTint: c.adj.f,
-    volume: c.type === 'video' ? (c.vol ?? 100) : null,
-    transitionIntoClip: c.trans ? c.trans.type : 'none'
-  }));
-  const shakeNow = shake ? { startsAt: +shake.start.toFixed(2), seconds: +shake.len.toFixed(2), amount: shake.amt ?? 100 } : null;
+// The timeline as the AI sees it: clip numbers from 1, times on the whole timeline
+function aiState() {
+  const i = clips.length ? aiIndexAt(t) : 0;
+  return {
+    clips: clips.map((c, k) => ({
+      clip: k + 1,
+      type: c.type,
+      startsAt: +startOf(k).toFixed(2),
+      seconds: +dur(c).toFixed(2),
+      speed: c.type === 'video' ? (c.speed || 1) : null,
+      brightness: c.adj.b, contrast: c.adj.c, color: c.adj.s, iceTint: c.adj.f,
+      volume: c.type === 'video' ? (c.vol ?? 100) : null,
+      transitionIntoClip: c.trans ? c.trans.type : 'none',
+      effect: c.anim && c.anim !== 'none' ? c.anim : 'none'
+    })),
+    playhead: clips.length ? { clip: i + 1, secondsIntoClip: +clamp(t - startOf(i), 0, dur(clips[i])).toFixed(2) } : null,
+    shake: shake ? { startsAt: +shake.start.toFixed(2), seconds: +shake.len.toFixed(2), amount: shake.amt ?? 100 } : null,
+    waitingForApply: aiPlan.map(a => a.text)
+  };
+}
+// The instructions and the current timeline, sent with each new request
+function aiBrief(request) {
   return [
-    'You are the editing assistant inside ColdClips, a phone video editor. Work out the edit the person wants and propose it as actions.',
-    'Timeline, in order. Clip numbers start at 1. "startsAt" and "seconds" are on the whole timeline:',
-    JSON.stringify(timeline),
-    'Playhead (where the person is looking now): ' + JSON.stringify(playhead),
-    'Shake effect on the timeline now: ' + JSON.stringify(shakeNow),
-    aiLast
-      ? 'Previous request: ' + JSON.stringify(aiLast.request) + '\nYour reply to it: ' + JSON.stringify(aiLast.reply) + '\nChanges that were applied: ' + JSON.stringify(aiLast.changes)
-      : 'There is no previous request.',
-    'The person now asks: ' + JSON.stringify(request),
-    'Read "here", "now" and "this" as the playhead. Read "the first clip" and similar as clip numbers. If the request is unclear, ask one short question in the reply and return an empty list.',
-    'Reply with only a JSON object, no other text: {"reply": "one or two short sentences for the person", "actions": [ ... ]}',
-    'Actions you may use. Leave out any you do not need. "from", "to", "at" and "len" are seconds counted from the start of that clip as it is now:',
-    '{"do":"speed","clip":N,"speed":0.25 or 0.5 or 1 or 2 or 4}  (video clips only)',
-    '{"do":"adjust","clip":N,"brightness":50 to 150,"contrast":50 to 150,"color":0 to 200,"iceTint":0 to 100}  (only the ones to change)',
-    '{"do":"volume","clip":N,"volume":0 to 200}  (video clips only; 0 is silent)',
-    '{"do":"transition","clip":N,"type":"none" or "fade" or "zoom" or "slide" or "shake"}  (the cut into clip N; N must be 2 or more)',
-    '{"do":"trim","clip":N,"from":seconds,"to":seconds}  (keep only that part of clip N; at least 0.3 seconds)',
-    '{"do":"split","clip":N,"at":seconds}  (cut clip N in two at that point)',
-    '{"do":"delete","clip":N}  (remove clip N)',
-    '{"do":"shake","clip":N,"at":seconds,"len":0.6 to 10,"amount":0 to 200}  (one shake; it replaces the shake already there)',
-    'Use only clip numbers from the timeline. Do not invent clips or effects. Leave out the actions for anything these cannot do, and say so in the reply.'
+    'You are the editing assistant inside ColdClips, a phone video editor. Make the changes with the tools. A tool only stages a change: the person taps Apply to make it. Call get_timeline if you need the timeline again.',
+    'Then reply to the person in one or two short, plain sentences: say what you changed, or ask one short question if the request is unclear (and change nothing then). Do not write code or JSON in the reply.',
+    'Rules:',
+    '- The timeline below is the truth. Earlier messages in this conversation may describe an older timeline.',
+    '- "here", "now" and "this" mean the playhead. "the first clip" means clip 1.',
+    '- Clip numbers always mean the timeline as it is now, even after a delete staged in this request.',
+    '- Times in the tools are seconds counted from the start of that clip as it is now.',
+    '- Do not invent effects or changes the tools cannot make. Say so in the reply instead.',
+    'Timeline now:',
+    JSON.stringify(aiState()),
+    'The person asks: ' + JSON.stringify(request)
   ].join('\n');
+}
+// The conversation sent to Claude: the last few exchanges as plain turns, then the new request with the timeline
+function aiTurns(request) {
+  const turns = [];
+  aiHistory.slice(-AI_KEEP).forEach(h => {
+    turns.push({ role: 'user', content: h.request });
+    turns.push({ role: 'assistant', content: h.reply || 'Done.' });
+  });
+  turns.push({ role: 'user', content: aiBrief(request) });
+  return turns;
+}
+
+// Every tool checks Deluxe and counts its call, so a request cannot run forever
+function aiGate() {
+  if (!hasDeluxe()) throw new Error('AI edits are for Deluxe members.');
+  if (!clips.length) throw new Error('There are no clips to edit.');
+  if (++aiCalls > AI_MAX_CALLS) throw new Error('This request has used all its steps. Reply to the person now.');
+}
+function aiClipOf(input) {
+  const n = Math.round(Number(input.clip));
+  if (!clips[n - 1]) throw new Error(`There is no clip ${input.clip}. Clips run from 1 to ${clips.length}.`);
+  return n;
+}
+// Each tool shows its step in the list. A step that fails is shown too, and the AI gets the message back as the result.
+function aiTool(fn) {
+  return input => {
+    try {
+      const out = fn(input || {});
+      aiLogStep(out.log);
+      return out.result;
+    } catch (e) {
+      aiLogStep(e.message, true);
+      throw e;
+    }
+  };
+}
+// Puts changes on the waiting list. A later change wins over an earlier one for the same clip, and a new shake
+// replaces the old one. Nothing on the timeline changes until Apply.
+function aiStage(list, refused) {
+  if (!list.length) throw new Error(refused.length ? refused.join(' ') : 'Nothing to change.');
+  let next = aiPlan.slice();
+  list.forEach(a => {
+    if (a.do === 'shake') next = next.filter(x => x.do !== 'shake');
+    else if (['trim', 'split', 'delete', 'speed', 'volume', 'transition', 'effect'].includes(a.do)) next = next.filter(x => !(x.do === a.do && x.c === a.c));
+    next.push(a);
+  });
+  next = aiTidy(next);
+  if (next.length > AI_MAX_PLAN) throw new Error(`There are already ${AI_MAX_PLAN} changes waiting. Ask the person to apply or discard them first.`);
+  const done = list.filter(a => next.includes(a)).map(a => a.text);
+  aiShowPlan(next);
+  return { result: { done, refused, waitingForApply: next.map(a => a.text) }, log: [done.join('; '), refused.join(' ')].filter(Boolean).join(' · ') || 'Nothing new' };
+}
+// set_clip: several looks on one clip, each checked the same way the app checks its own edits
+function aiSetClip(input) {
+  aiGate();
+  const n = aiClipOf(input), c = clips[n - 1];
+  const list = [], refused = [];
+  const check = (x, what) => { const a = aiCheck(x); if (a) list.push(a); else refused.push(`${what} was not applied to clip ${n}.`); };
+  if (input.speed !== undefined) check({ do: 'speed', clip: n, speed: input.speed }, 'Speed');
+  if (input.volume !== undefined) check({ do: 'volume', clip: n, volume: input.volume }, 'Volume');
+  const look = {};
+  ['brightness', 'contrast', 'color', 'iceTint'].forEach(k => { if (input[k] !== undefined) look[k] = input[k]; });
+  if (Object.keys(look).length) check({ do: 'adjust', clip: n, ...look }, 'Look');
+  if (input.transition !== undefined) check({ do: 'transition', clip: n, type: input.transition }, 'Transition');
+  if (input.effect !== undefined) {
+    const hit = ANIMS.find(([id]) => id === input.effect);
+    if (hit) list.push({ do: 'effect', c, anim: hit[0], text: `Clip ${n}: ${hit[0] === 'none' ? 'no effect' : hit[1] + ' effect'}` });
+    else refused.push(`Effect "${input.effect}" does not exist.`);
+  }
+  return aiStage(list, refused);
+}
+// The tools for one request. Built fresh each time, so the clip numbers in their schemas match the timeline now.
+function aiTools() {
+  const n = clips.length;
+  const clipNo = { type: 'integer', minimum: 1, maximum: n, description: 'Clip number on the timeline, from 1' };
+  const secs = 'Seconds from the start of the clip as it is now.';
+  return [
+    { name: 'get_timeline', description: 'Returns the timeline now: each clip with its number, start, length, speed, look, volume, transition and effect, plus the playhead, the shake and the changes waiting for Apply.',
+      execute: aiTool(() => { aiGate(); return { result: aiState(), log: 'Read the timeline' }; }) },
+    { name: 'set_clip', description: 'Sets looks on one clip. Pass only what should change: speed and volume (video clips only), brightness, contrast, color, iceTint, transition (the cut into the clip, not clip 1), or effect (an id from the list, or "none" to remove it). Returns what was staged and anything refused.',
+      inputSchema: { type: 'object', properties: {
+        clip: clipNo,
+        speed: { type: 'number', enum: AI_SPEEDS, description: 'Video clips only' },
+        volume: { type: 'number', minimum: 0, maximum: 200, description: 'Video clips only. 0 is silent, 100 is normal' },
+        brightness: { type: 'number', minimum: 50, maximum: 150, description: '100 is normal' },
+        contrast: { type: 'number', minimum: 50, maximum: 150, description: '100 is normal' },
+        color: { type: 'number', minimum: 0, maximum: 200, description: '100 is normal' },
+        iceTint: { type: 'number', minimum: 0, maximum: 100, description: '0 is none' },
+        transition: { type: 'string', enum: AI_TRANS },
+        effect: { type: 'string', enum: ANIMS.map(([id]) => id), description: ANIMS.map(([id, name]) => id + ' = ' + name).join('; ') }
+      }, required: ['clip'] },
+      execute: aiTool(input => aiSetClip(input)) },
+    { name: 'trim_clip', description: 'Keeps only the part of a clip from "from" to "to" seconds. Replaces an earlier trim of the same clip. Each kept part must be at least 0.3 seconds.',
+      inputSchema: { type: 'object', properties: { clip: clipNo, from: { type: 'number', minimum: 0, description: secs }, to: { type: 'number', minimum: 0, description: secs + ' Later than "from".' } }, required: ['clip', 'from', 'to'] },
+      execute: aiTool(input => {
+        aiGate(); const n = aiClipOf(input);
+        const a = aiCheck({ do: 'trim', clip: n, from: input.from, to: input.to });
+        if (!a) throw new Error(`Clip ${n} cannot keep ${input.from} to ${input.to} seconds. Use times inside the clip, at least 0.3 seconds apart.`);
+        return aiStage([a], []);
+      }) },
+    { name: 'split_clip', description: 'Cuts a clip in two at "at" seconds. A new split on the same clip replaces the earlier one.',
+      inputSchema: { type: 'object', properties: { clip: clipNo, at: { type: 'number', minimum: 0, description: secs } }, required: ['clip', 'at'] },
+      execute: aiTool(input => {
+        aiGate(); const n = aiClipOf(input);
+        const a = aiCheck({ do: 'split', clip: n, at: input.at });
+        if (!a) throw new Error(`Clip ${n} cannot be split at ${input.at} seconds.`);
+        return aiStage([a], []);
+      }) },
+    { name: 'delete_clip', description: 'Removes a clip when Apply is pressed. Other changes staged for that clip are dropped.',
+      inputSchema: { type: 'object', properties: { clip: clipNo }, required: ['clip'] },
+      execute: aiTool(input => { aiGate(); const n = aiClipOf(input); return aiStage([aiCheck({ do: 'delete', clip: n })], []); }) },
+    { name: 'add_shake', description: 'Adds one shake over part of a clip: it starts "at" seconds into the clip and lasts "len" seconds (0.6 to 10). "amount" sets its strength (0 to 200, 100 is normal). It replaces a shake already waiting.',
+      inputSchema: { type: 'object', properties: { clip: clipNo, at: { type: 'number', minimum: 0, description: secs }, len: { type: 'number', minimum: 0.6, maximum: 10, description: 'Seconds' }, amount: { type: 'number', minimum: 0, maximum: 200, description: '100 is normal' } }, required: ['clip', 'at', 'len'] },
+      execute: aiTool(input => {
+        aiGate(); const n = aiClipOf(input);
+        const a = aiCheck({ do: 'shake', clip: n, at: input.at, len: input.len, amount: input.amount });
+        if (!a) throw new Error(`Clip ${n} cannot shake from ${input.at} seconds for ${input.len} seconds.`);
+        return aiStage([a], []);
+      }) },
+    { name: 'clear_changes', description: 'Removes every change waiting for Apply. Use it only when the person asks to start over.',
+      execute: aiTool(() => { aiGate(); aiShowPlan(null); return { result: { cleared: true }, log: 'Cleared the changes waiting for Apply' }; }) }
+  ];
 }
 
 // Keep only the actions the app can make, each tied to the clip object it changes. Times are kept as source seconds,
@@ -3687,34 +3854,46 @@ function aiTidy(list) {
   if (shake) out.push(shake);
   return out;
 }
-function aiParse(text) {
-  const a = text.indexOf('{'), b = text.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('no answer');
-  const obj = JSON.parse(text.slice(a, b + 1));
-  const asked = Array.isArray(obj.actions) ? obj.actions : [];
-  const actions = aiTidy(asked.map(aiCheck).filter(Boolean)).slice(0, 16);
-  return { reply: String(obj.reply || '').slice(0, 400), actions, dropped: asked.length - actions.length };
-}
+
 async function aiRun() {
   const request = $('aiInput').value.trim();
-  if (!hasDeluxe() || !request) return;
+  if (!hasDeluxe() || aiBusy || !request) return;
+  if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
+  // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
+  let sample = null, lim = null;
+  try { sample = (await window.claude?.use?.('sample')) || null; } catch (e) { sample = null; }
+  if (sample) { try { lim = await sample.limits(); } catch (e) { lim = null; } }
+  const tools = aiTools();
+  if (!sample || !lim || !lim.tools || lim.tools.maxCount < tools.length) { aiSay("AI edits can't run here. They work in the Claude app."); return; }
   $('aiInput').value = ''; // the request is sent, so it leaves the box
-  if (!clips.length) { aiShowPlan(null); aiSay('Add a clip first, then ask me to edit it.'); return; }
-  const go = $('aiGo');
-  go.disabled = true; aiShowPlan(null); aiSay('Working on it...');
+  aiBusy = true; aiCalls = 0; aiCtl = new AbortController();
+  $('aiTrace').textContent = ''; $('aiTrace').hidden = true; $('aiStepsHead').hidden = true;
+  aiBusyUi();
+  aiSay('Working on it...');
+  let reply = null;
   try {
-    const sample = await window.claude?.use?.('sample');
-    if (!sample) { aiSay("AI edits can't run here."); return; }
-    const res = await sample(aiPrompt(request));
-    const parsed = aiParse(res.text || '');
-    let msg = parsed.reply || (parsed.actions.length ? 'Here is what I would change.' : 'I could not make that change.');
-    if (parsed.dropped > 0) msg += ' Some changes were left out because the app cannot make them.';
-    aiLast = { request, reply: msg, changes: [] };
-    aiSay(msg);
-    aiShowPlan(parsed.actions);
+    const res = await sample(aiTurns(request), {
+      tools, signal: aiCtl.signal,
+      onText: ({ text }) => aiSay(text || 'Working on it...')
+    });
+    reply = String(res.text || '').trim();
+    aiSay(reply || (aiPlan.length ? 'Here is what I would change.' : 'I did not change anything.'));
   } catch (e) {
-    aiSay(e && e.code === 'not_granted' ? 'AI edits need your permission. Allow it and try again.' : 'The AI did not answer. Try again.');
-  } finally { go.disabled = false; }
+    const code = e && e.code;
+    const partial = e && e.text ? e.text.trim() + '\n\n' : '';
+    if (code === 'cancelled') {
+      reply = 'Stopped.';
+      aiSay(partial + (aiPlan.length ? 'Stopped. The changes so far are listed below. Apply them or discard them.' : 'Stopped.'));
+    }
+    else if (code === 'not_granted') aiSay('AI edits need your permission. Allow it and try again.');
+    else if (code === 'rate_limited') aiSay(e.reason === 'usage_limit' ? "You've used your AI allowance for now. Try again later." : 'Too many AI requests at the moment. Try again in a little while.');
+    else if (code === 'refused') aiSay('The AI would not make that change. Try asking in other words.');
+    else aiSay(partial + 'The AI did not finish. Try again.');
+  } finally {
+    if (reply !== null) aiHistory = aiHistory.concat({ request, reply: reply || 'Done.' }).slice(-AI_KEEP);
+    aiBusy = false; aiCtl = null;
+    aiBusyUi();
+  }
 }
 
 // Copies that can be put back exactly (undo)
@@ -3737,17 +3916,18 @@ function aiFinishTimeline() {
 }
 function aiApply() {
   const plan = aiPlan;
-  if (!plan.length || !clips.length) return;
+  if (aiBusy || !plan.length || !clips.length) return;
   aiUndo = aiSnapshot();
   const t0 = t;
   if (playing) togglePlay();
-  // 1. Speed, look, volume and transitions, in the order the AI gave them
+  // 1. Speed, look, volume, effects and transitions, in the order the AI made them
   plan.forEach(a => {
     const c = a.c;
     if (a.do === 'speed') c.speed = a.speed;
     else if (a.do === 'adjust') Object.assign(c.adj, a.set);
     else if (a.do === 'volume') c.vol = a.v;
     else if (a.do === 'transition') c.trans = a.type === 'none' ? null : { type: a.type };
+    else if (a.do === 'effect') { c.anim = a.anim; if (a.anim === 'none') c.fxRange = undefined; }
   });
   // 2. Trims cut the source footage, so the speed set above still applies
   plan.filter(a => a.do === 'trim').forEach(a => { a.c.in = a.in0 + a.srcFrom; a.c.out = a.in0 + a.srcTo; });
@@ -3769,12 +3949,11 @@ function aiApply() {
     const tr = plan.find(a => a.do === 'trim' && a.c === c);
     const local = (sh.srcAt - (tr ? tr.srcFrom : 0)) / sp;
     const start = startOf(i) + local;
-    const len = Math.min(sh.srcLen / sp, total() - start);
+    const len = Math.min(Math.max(sh.srcLen / sp, 0.6), total() - start); // a shake is never shorter than 0.6 s
     if (local >= 0 && len >= 0.6) shake = { start, len, amt: sh.amount };
   }
   t = t0;
   aiFinishTimeline();
-  if (aiLast) aiLast.changes = plan.map(a => a.text);
   aiShowPlan(null);
   $('aiInput').value = '';
   $('aiUndoRow').hidden = false;
@@ -3782,7 +3961,7 @@ function aiApply() {
 }
 function aiUndoNow() {
   const s = aiUndo;
-  if (!s) return;
+  if (aiBusy || !s) return;
   aiUndo = null;
   clips = aiCopy(s.clips);
   shake = s.shake ? { ...s.shake } : null;
@@ -3791,12 +3970,22 @@ function aiUndoNow() {
   $('aiUndoRow').hidden = true;
   aiSay('Undone. The timeline is back the way it was before the last AI change.');
 }
+// Quick ideas: each one fills the box and sends it
+AI_IDEAS.forEach(([label, ask]) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'aiChip';
+  b.textContent = label;
+  b.onclick = () => { $('aiInput').value = ask; aiRun(); };
+  $('aiChips').appendChild(b);
+});
 $('aiBtn').onclick = () => aiOpen();
 $('aiClose').onclick = () => aiClose();
 $('aiBack').onclick = () => aiClose();
 $('aiGo').onclick = () => aiRun();
+$('aiStop').onclick = () => { if (aiCtl) aiCtl.abort(); };
 $('aiApply').onclick = () => aiApply();
-$('aiDiscard').onclick = () => { aiShowPlan(null); $('aiReply').hidden = true; };
+$('aiDiscard').onclick = () => { if (aiBusy) return; aiShowPlan(null); $('aiReply').hidden = true; };
 $('aiUndo').onclick = () => aiUndoNow();
 function openPMenu(p) {
   menuProject = p;
