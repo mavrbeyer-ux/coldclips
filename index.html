@@ -385,6 +385,14 @@ button:disabled{opacity:.35;cursor:default}
 #home .hm-drop{position:absolute;top:calc(50% + 34px);right:0;z-index:20;min-width:180px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 #home .hm-drop button{display:block;width:100%;padding:12px 14px;border:none;border-radius:10px;background:none;text-align:left;font-size:16px;font-weight:600}
 #home .hm-drop button:active{background:var(--surface2)}
+/* Three-line menu with a Home item (Friends, Accounts, Profile, Settings, Studio) */
+.navm{position:relative;flex:none;margin-left:auto}
+.sq.navm-btn{display:grid;place-content:center;gap:4px;background:var(--surface2);border:1px solid var(--line)}
+.navm-btn i{display:block;width:18px;height:2px;border-radius:2px;background:var(--text)}
+.navm-drop{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:170px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.navm-drop button{display:block;width:100%;padding:12px 14px;border:none;border-radius:10px;background:none;text-align:left;font-size:16px;font-weight:600;color:var(--text)}
+.navm-drop button:active{background:var(--surface2)}
+.ios-glass .navm-drop{background:rgba(24,24,30,calc(var(--gk) * .6));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:22px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%)}
 #settings{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
 .st-head{display:flex;align-items:center;gap:12px;margin-bottom:26px}
 #setBack{font-size:24px;line-height:1}
@@ -665,7 +673,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   </div>
 </section>
 <section id="accounts" hidden>
-  <div class="st-head"><button class="sq" id="acctBack" aria-label="Back to home">&#8249;</button><span class="st-h">Accounts</span></div>
+  <div class="st-head"><button class="sq" id="acctBack" aria-label="Back to home">&#8249;</button><span class="st-h">Accounts</span><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div></div>
   <div class="st-group">
     <p class="ac-who" id="acWho"></p>
     <div class="st-card">
@@ -690,7 +698,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   </div>
 </section>
 <section id="friends" hidden>
-  <div class="st-head"><button class="sq" id="frBack" aria-label="Back to home">&#8249;</button><span class="st-h">Friends</span></div>
+  <div class="st-head"><button class="sq" id="frBack" aria-label="Back to home">&#8249;</button><span class="st-h">Friends</span><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div></div>
   <div class="st-group">
     <h3>Add</h3>
     <div class="st-card">
@@ -720,7 +728,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <span class="tk-handle-top" id="pvHandle"></span>
       <div class="tk-slot tk-end">
         <button class="tk-ico" id="pvFriends" type="button" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c1-4 4-6 8-6s7 2 8 6M19 8v6M16 11h6"/></svg></button>
-        <button class="tk-ico" id="pvMenu" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="navm"><button class="tk-ico navm-btn" id="pvMenu" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="navm-drop" hidden><button type="button" data-home>Home</button><button type="button" id="pvSettingsBtn">Settings</button></div></div>
       </div>
     </div>
     <div class="tk-avatarBox">
@@ -850,7 +858,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   </div>
 </div>
 <section id="settings" hidden>
-  <div class="st-head"><button class="sq" id="setBack" aria-label="Back to home">&#8249;</button><span class="st-h">Settings</span></div>
+  <div class="st-head"><button class="sq" id="setBack" aria-label="Back to home">&#8249;</button><span class="st-h">Settings</span><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div></div>
   <div class="st-group" id="appGroup">
     <h3>Appearance</h3>
     <div class="st-choices" role="radiogroup" aria-label="Appearance">
@@ -898,7 +906,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <header class="top">
     <button class="sq" id="back" aria-label="Back to home">&#10005;</button>
     <button class="title" id="sTitle">Unnamed</button>
-    <button class="pri" id="exp" disabled>Export</button>
+    <button class="pri" id="exp" disabled>Export</button><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div>
   </header>
   <div id="stage">
     <div id="empty"><b>Nothing here yet</b>Go back and tap New project to add media</div>
@@ -3860,11 +3868,21 @@ async function aiRun() {
   if (!hasDeluxe() || aiBusy || !request) return;
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
-  let sample = null, lim = null;
-  try { sample = (await window.claude?.use?.('sample')) || null; } catch (e) { sample = null; }
-  if (sample) { try { lim = await sample.limits(); } catch (e) { lim = null; } }
+  // Say which check failed, so a stale copy or a missing permission can be told apart
+  const build = 'v190';
+  let sample = null, lim = null, why = '';
+  if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
+  else {
+    try { sample = (await window.claude.use('sample')) || null; } catch (e) { sample = null; }
+    if (!sample) why = "The Claude app didn't give this artifact access to Claude. Check its Permissions menu, then reopen it.";
+    else {
+      try { lim = await sample.limits(); } catch (e) { lim = null; }
+      if (!lim || !lim.tools) why = "This Claude app can't run AI edits yet (it has no page tools).";
+    }
+  }
   const tools = aiTools();
-  if (!sample || !lim || !lim.tools || lim.tools.maxCount < tools.length) { aiSay("AI edits can't run here. They work in the Claude app."); return; }
+  if (!why && lim.tools.maxCount < tools.length) why = "This Claude app allows too few page tools for AI edits.";
+  if (why) { aiSay(why + ' (ColdClips ' + build + ')'); return; }
   $('aiInput').value = ''; // the request is sent, so it leaves the box
   aiBusy = true; aiCalls = 0; aiCtl = new AbortController();
   $('aiTrace').textContent = ''; $('aiTrace').hidden = true; $('aiStepsHead').hidden = true;
@@ -4157,6 +4175,21 @@ document.addEventListener('click', e => {
 });
 $('menuSettings').onclick = () => { menuDrop.hidden = true; paintAppearance(); renderCodeMgr(); $('home').hidden = true; $('settings').hidden = false; window.scrollTo(0, 0); };
 $('setBack').onclick = () => { $('settings').hidden = true; $('home').hidden = false; };
+// Three-line menus (Friends, Accounts, Profile, Settings, Studio): Home returns to the homepage
+function openHome() {
+  ['friends', 'accounts', 'profile', 'settings', 'studio'].forEach(id => { $(id).hidden = true; });
+  goHome();
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.navm-btn');
+  const drop = btn ? btn.parentElement.querySelector('.navm-drop') : null;
+  const opening = drop ? drop.hidden : false;
+  document.querySelectorAll('.navm-drop').forEach(d => { d.hidden = true; });
+  document.querySelectorAll('.navm-btn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (drop && opening) { drop.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+  if (e.target.closest('[data-home]')) openHome();
+});
 
 // Account: accounts are kept on this phone. The app opens only after signing in.
 const AU_ACCOUNTS = 'cc-accounts', AU_ACCOUNT = 'cc-account', AU_SESSION = 'cc-session';
@@ -4474,7 +4507,7 @@ function paintView() {
   $('pvAddBio').hidden = !(mine && !bio);
   $('pvEditBtn').hidden = !mine;
   $('pvFriends').hidden = !mine;
-  $('pvMenu').hidden = !mine;
+  $('pvSettingsBtn').hidden = !mine;
   $('pvPhotoBtn').disabled = !mine;
   $('pvFriendsN').textContent = friendCount(prKey);
   $('pvJoined').textContent = a.made ? new Date(a.made).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '-';
@@ -4556,7 +4589,7 @@ $('pvEditBtn').onclick = () => openEdit(null);
 $('pvAddBio').onclick = () => openEdit('prBio');
 $('pvPhotoBtn').onclick = () => { if (!prViewOnly) $('prFile').click(); };
 $('pvFriends').onclick = () => { $('profile').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
-$('pvMenu').onclick = () => { $('profile').hidden = true; paintAppearance(); renderCodeMgr(); $('settings').hidden = false; window.scrollTo(0, 0); };
+$('pvSettingsBtn').onclick = () => { $('profile').hidden = true; paintAppearance(); renderCodeMgr(); $('settings').hidden = false; window.scrollTo(0, 0); };
 $('prBack').onclick = () => { showProfEdit(false); setProfMsg('', ''); paintView(); };
 $('prSave').onclick = () => { if (saveProfile()) { showProfEdit(false); paintView(); } };
 $('prPhotoBtn').onclick = () => $('prFile').click();
