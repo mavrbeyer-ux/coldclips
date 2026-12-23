@@ -3930,7 +3930,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v192';
+  const build = 'v193';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4266,7 +4266,11 @@ let ME = null;               // the account signed in on this phone (as the serv
 let prAcc = null;            // the account whose profile is open
 let pendingRestore = null;   // { name, pass } while the deletion notice is showing
 function setAuthError(msg) { $('auErr').textContent = msg; $('auErr').hidden = !msg; }
-function sessionPending() { const s = saved(AU_SESSION); return !!s && s !== GUEST && !ME; }
+// Whether this phone is still asking the server who is signed in ('checking'), or could not reach it ('offline').
+let meState = '';
+function noMeText() {
+  return meState === 'checking' ? 'Checking your sign-in...' : meState === 'offline' ? 'Could not reach the account server. Check your connection, then refresh.' : '';
+}
 
 // Calls the account server. Always resolves: a failure comes back as { error, message }.
 async function accountApi(action, body = {}) {
@@ -4386,7 +4390,7 @@ function openAccounts() {
   $('home').hidden = true;
   $('accounts').hidden = false;
   $('acWho').textContent = ME ? 'Signed in as ' + ME.name
-    : sessionPending() ? 'Could not reach the account server. Try again in a moment.'
+    : meState ? noMeText()
     : 'Guest. Sign in to an account to delete it.';
   $('acDelete').disabled = !ME;
   $('acDelBox').hidden = true; $('acDelPass').value = ''; $('acDelErr').hidden = true;
@@ -4528,9 +4532,9 @@ async function renderFriends() {
   $('frName').placeholder = ME ? 'Username' : 'Create an account to add friends';
   pend.innerHTML = ''; list.innerHTML = '';
   if (!ME) {
-    const pending = sessionPending();
-    pend.appendChild(frEmpty(pending ? 'Could not reach the account server.' : 'Create an account to see requests.'));
-    list.appendChild(frEmpty(pending ? 'Could not reach the account server.' : 'Create an account to add friends.'));
+    const why = noMeText();
+    pend.appendChild(frEmpty(why || 'Create an account to see requests.'));
+    list.appendChild(frEmpty(why || 'Create an account to add friends.'));
     return;
   }
   const r = await accountApi('social', { token: tokenFor(ME.key) });
@@ -4549,7 +4553,7 @@ async function renderFriends() {
 }
 $('frForm').onsubmit = async e => {
   e.preventDefault();
-  if (!ME) return setFrMsg(sessionPending() ? 'Could not reach the account server.' : 'Create an account to add friends.');
+  if (!ME) return setFrMsg(noMeText() || 'Create an account to add friends.');
   const name = $('frName').value.trim();
   if (!name) return setFrMsg('Type a username.');
   const r = await accountApi('friend_request', { token: tokenFor(ME.key), name });
@@ -4631,6 +4635,8 @@ $('auPasskey').onclick = async () => {
 let pkPending = null;
 function offerPasskey(acc, token) {
   if (!PK_OK) return signedIn(acc, token);
+  // Save the sign-in now, so a refresh while this offer is showing keeps the account on this phone.
+  setMe(acc); rememberToken(acc.key, token); keep(AU_SESSION, acc.key);
   pkPending = { acc, token };
   $('auForm').hidden = true; $('auGuest').hidden = true; $('auSwitch').hidden = true;
   $('auSignIn').hidden = true; $('auBack').hidden = true; $('auPasskey').hidden = true;
@@ -4983,11 +4989,37 @@ function startUp() {
   const cur = saved(AU_SESSION);
   if (cur === GUEST) { enterApp(GUEST); return; }
   $('auth').hidden = true; $('home').hidden = false; renderRecent();
-  if (!cur || !tokenFor(cur)) return;
+  if (!cur) return;
+  const token = tokenFor(cur);
+  if (!token) {
+    // This phone has no server sign-in saved for the account it remembers, so the server cannot be asked about it.
+    // Ask for a sign-in instead of showing an empty Friends screen.
+    setMe(null); keep(AU_SESSION, '');
+    showAuth('signin');
+    setAuthError('Sign in again to use your account on this phone.');
+    return;
+  }
   // A page refresh keeps the account signed in. Only the Log out button ends the session.
   const cached = cachedMe();
   if (cached && cached.key === cur) ME = cached;
-  accountApi('me', { token: tokenFor(cur) }).then(r => { if (r.account) setMe(r.account); });
+  checkMe(cur, token);
+}
+// Asks the server who is signed in. Retries when the phone is offline. Only a 'signed_out' answer with no saved account sends the phone to sign-in.
+function checkMe(key, token, tries = 0) {
+  if (!ME) meState = 'checking';
+  accountApi('me', { token }).then(r => {
+    if (saved(AU_SESSION) !== key) return;
+    if (r.account) { meState = ''; setMe(r.account); }
+    else if (r.error === 'offline' && tries < 2) return setTimeout(() => checkMe(key, token, tries + 1), 3000);
+    else if (r.error === 'signed_out' && !ME) {
+      forgetToken(key); keep(AU_SESSION, '');
+      showAuth('signin');
+      setAuthError('Your sign-in on this phone has ended. Sign in again.');
+      return;
+    }
+    else meState = ME ? '' : 'offline';
+    if (!$('friends').hidden) renderFriends();
+  });
 }
 startUp();
 $('sTitle').onclick = () => { if (curProject) openPMenu(curProject); };
