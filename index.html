@@ -645,7 +645,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 <section id="home" hidden>
   <div class="hm-top"><div class="brand"><svg class="hm-logo" viewBox="14 40 502 180" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"><path d="M295.3 84.7A64 64 0 1 0 295.3 175.3"/><path d="M490.3 84.7A64 64 0 1 0 490.3 175.3"/></g><g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"><path d="M194.6 98A64 64 0 0 1 238.9 67"/><path d="M389.6 98A64 64 0 0 1 433.9 67"/></g><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
   <button class="hm-menu" id="menuBtn" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
-  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuProfile">Profile</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button><button id="menuLogout">Log out</button></div>
+  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuBoard">Leaderboard</button><button id="menuProfile">Profile</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button><button id="menuLogout">Log out</button></div>
   </div>
   <h1 class="greet">Your projects</h1>
   <p class="sub">Edit videos and photos with precision.</p>
@@ -760,6 +760,19 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div class="st-group">
     <h3>Friends</h3>
     <div class="st-card" id="frList"></div>
+  </div>
+</section>
+<section id="board" hidden>
+  <div class="st-head"><button class="sq" id="bdBack" aria-label="Back to home">&#8249;</button><span class="st-h">Leaderboard</span><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div></div>
+  <p class="fr-err" id="bdErr" hidden></p>
+  <div class="st-group">
+    <h3>Most projects</h3>
+    <div class="st-card" id="bdProjects"></div>
+  </div>
+  <div class="st-group">
+    <h3>Most edits</h3>
+    <p class="fr-empty">An edit is each video you export.</p>
+    <div class="st-card" id="bdEdits"></div>
   </div>
 </section>
 <section id="dm" hidden>
@@ -1151,7 +1164,7 @@ let pending = null, playAfterLoad = false, scrubT = null, scrubF = null, stageDr
 const TL_PX = 40, TL_LABEL_W = 50;
 const tlScroll = $('tlScroll');
 let selId = null;
-let projects = [], curProject = null, pressTimer = null, skipClick = false, menuProject = null, last = performance.now();
+let projects = loadProjects(), curProject = null, pressTimer = null, skipClick = false, menuProject = null, last = performance.now();
 // Keyframes and trim edges: keyMode is on while the Keys bar is open; keyDrag moves the picture; trimDrag moves a clip edge
 let keyMode = false, keyDrag = null, trimDrag = null;
 
@@ -2630,6 +2643,7 @@ async function exportVideo() {
     ac.close(); v.remove();
     const blob = new Blob(chunks, { type: type.split(';')[0] || 'video/webm' });
     showExportDone();
+    addExport();
     btn.textContent = 'Saving...';
     try {
       const r = await saveToPhotos(blob, 'COLDCLIPSVIDEO.' + ext);
@@ -3399,7 +3413,7 @@ function renderRecent() {
     b.className = 'hm-row';
     b.innerHTML = '<span class="hm-thumb"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="hm-meta"><b></b><small>Tap to edit · Hold to rename</small></span><span class="hm-chev" aria-hidden="true">›</span>';
     b.querySelector('b').textContent = p.name;
-    b.onclick = () => { if (skipClick) { skipClick = false; return; } curProject = p; openStudio(); };
+    b.onclick = () => { if (skipClick) { skipClick = false; return; } curProject = p; openStudio(); if (p.restored && !clips.length) note('Your videos reset when the page refreshes. Add them again.'); };
     b.addEventListener('pointerdown', () => {
       skipClick = false;
       pressTimer = setTimeout(() => { skipClick = true; openPMenu(p); }, 500);
@@ -3930,7 +3944,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v193';
+  const build = 'v194';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4075,7 +4089,7 @@ function closePMenu() { $('pmenu').hidden = true; menuProject = null; }
 $('pmEdit').onclick = () => { $('pmInput').value = menuProject.name; $('pmEdit').hidden = true; $('pmEditRow').hidden = false; $('pmInput').focus(); };
 $('pmSave').onclick = () => {
   const v = $('pmInput').value.trim();
-  if (menuProject && v) { menuProject.name = v; if (curProject === menuProject) $('sTitle').textContent = v; }
+  if (menuProject && v) { menuProject.name = v; if (curProject === menuProject) $('sTitle').textContent = v; saveProjects(); }
   closePMenu(); renderRecent();
 };
 $('pmCancel').onclick = closePMenu;
@@ -4097,6 +4111,26 @@ $('back').onclick = goHome;
 
 // Top-right menu, Settings page, and Liquid Glass controls (the Liquid Glass category shows only on iPhone)
 const IS_IPHONE = /iPhone|iPod/.test(navigator.userAgent);
+// Project names and edit counts stay on this phone. Video clips are not kept, so they reset when the page refreshes.
+function loadProjects() {
+  try {
+    const l = JSON.parse(saved('cc-projects') || '[]');
+    return Array.isArray(l) ? l.filter(p => p && p.id && typeof p.name === 'string').map(p => ({ id: p.id, name: p.name, restored: true })) : [];
+  } catch (e) { return []; }
+}
+function saveProjects() {
+  keep('cc-projects', JSON.stringify(projects.map(p => ({ id: p.id, name: p.name }))));
+  reportStats();
+}
+// An edit is each video exported. The total is kept on this phone and sent to the account server.
+function exportCount() { const n = parseInt(saved('cc-exports') || '0', 10); return Number.isFinite(n) ? n : 0; }
+function addExport() { keep('cc-exports', String(exportCount() + 1)); reportStats(); }
+// Sends this phone's project and edit counts for the signed-in account, so the leaderboard can show them.
+function reportStats() {
+  if (!ME) return;
+  const token = tokenFor(ME.key);
+  if (token) accountApi('stats_report', { token, projects: projects.length, exports: exportCount() });
+}
 function saved(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function keep(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
 function glassOn() { return document.documentElement.classList.contains('ios-glass'); }
@@ -4363,6 +4397,7 @@ function signedIn(acc, token) {
   setMe(acc);
   rememberToken(acc.key, token);
   enterApp(acc.key);
+  reportStats();
 }
 // Accounts scheduled for deletion keep working for 7 days. Signing in during that time offers to restore them.
 function showPending(name, pass, deleteAt) {
@@ -4564,6 +4599,34 @@ $('frForm').onsubmit = async e => {
 };
 $('frBack').onclick = () => { $('friends').hidden = true; $('home').hidden = false; };
 $('menuFriends').onclick = () => { menuDrop.hidden = true; $('home').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
+
+// Leaderboard: the most projects and the most edits (exports). The counts come from the account server.
+function bdRows(box, rows, unit) {
+  box.innerHTML = '';
+  if (!rows.length) { box.appendChild(frEmpty('Nobody yet.')); return; }
+  rows.forEach((r, i) => box.appendChild(frRow((i + 1) + '. ' + r.name, r.n + ' ' + unit + (r.n === 1 ? '' : 's'), [])));
+}
+async function renderBoard() {
+  const err = $('bdErr');
+  err.hidden = true;
+  $('bdProjects').innerHTML = ''; $('bdEdits').innerHTML = '';
+  if (!ME) {
+    const why = 'Sign in to see the leaderboard.';
+    $('bdProjects').appendChild(frEmpty(why)); $('bdEdits').appendChild(frEmpty(why));
+    return;
+  }
+  const r = await accountApi('leaderboard', { token: tokenFor(ME.key) });
+  if (r.error) {
+    err.textContent = r.message; err.hidden = false;
+    $('bdProjects').appendChild(frEmpty('Could not load the leaderboard.'));
+    $('bdEdits').appendChild(frEmpty('Could not load the leaderboard.'));
+    return;
+  }
+  bdRows($('bdProjects'), r.projects, 'project');
+  bdRows($('bdEdits'), r.exports, 'edit');
+}
+$('menuBoard').onclick = () => { menuDrop.hidden = true; $('home').hidden = true; $('board').hidden = false; renderBoard(); window.scrollTo(0, 0); };
+$('bdBack').onclick = () => { $('board').hidden = true; $('home').hidden = false; };
 
 // Remembered sign-in: the account stays signed in through page refreshes until Log out is pressed.
 function setMe(acc) { ME = acc || null; keep(AU_ME, acc ? JSON.stringify(acc) : ''); }
@@ -5009,7 +5072,7 @@ function checkMe(key, token, tries = 0) {
   if (!ME) meState = 'checking';
   accountApi('me', { token }).then(r => {
     if (saved(AU_SESSION) !== key) return;
-    if (r.account) { meState = ''; setMe(r.account); }
+    if (r.account) { meState = ''; setMe(r.account); reportStats(); }
     else if (r.error === 'offline' && tries < 2) return setTimeout(() => checkMe(key, token, tries + 1), 3000);
     else if (r.error === 'signed_out' && !ME) {
       forgetToken(key); keep(AU_SESSION, '');
@@ -5120,7 +5183,7 @@ function stripFrames(c) {
 }
 
 async function addFiles(files) {
-  if (!curProject) { curProject = { id: newId(), name: 'Unnamed' }; projects.unshift(curProject); }
+  if (!curProject) { curProject = { id: newId(), name: 'Unnamed' }; projects.unshift(curProject); saveProjects(); }
   const firstNew = clips.length;
   openStudio();
   note('Loading your media...');
