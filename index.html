@@ -379,7 +379,7 @@ button:disabled{opacity:.35;cursor:default}
 .selActs{display:flex;gap:6px}
 /* Top-right menu, Settings page and categories (all phones) */
 #home .hm-top{position:relative}
-#home .hm-menu{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-content:center;gap:5px;background:var(--surface2);border:1px solid var(--line)}
+#home .hm-menu{position:absolute;right:58px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-content:center;gap:5px;background:var(--surface2);border:1px solid var(--line)}
 #home .hm-menu i{display:block;width:20px;height:2px;border-radius:2px;background:#fff}
 #home .hm-drop{position:absolute;top:calc(50% + 34px);right:0;z-index:20;min-width:180px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 #home .hm-drop button{display:block;width:100%;padding:12px 14px;border:none;border-radius:10px;background:none;text-align:left;font-size:16px;font-weight:600}
@@ -419,6 +419,13 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .st-toggle{min-width:70px;height:34px;padding:0 14px;border-radius:17px;font-weight:600}
 .st-toggle.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
 #glassStrength{width:100%;accent-color:#fff;margin:0}
+#home .hm-bell{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);color:#fff;cursor:pointer}
+#home .hm-bell svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#home .hm-badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#fff;color:#000;font-size:11px;font-weight:700;line-height:20px;text-align:center}
+#home .hm-badge[hidden],#bellDrop[hidden],#msgToast[hidden]{display:none}
+#msgToast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:60;width:min(92vw,420px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:14px 18px;border:none;border-radius:18px;background:#fff;color:#000;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
+#msgToast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msgToast b{font-size:22px;line-height:1}
 /* Accounts page */
 .ac-who{margin:0 4px 10px;color:var(--muted);font-size:14px}
 .ac-btn{display:block;width:100%;height:52px;margin:0;padding:0 16px;border-radius:0;background:none;border:none;border-top:1px solid var(--line);color:#fff;font-size:16px;font-weight:600;text-align:left}
@@ -671,6 +678,15 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   #note { font-size: 14px; padding: 8px 24px; }
   #time { font-size: 15px; }
 }
+
+/* Computers: the bell and the menu beside it, and the pop-up */
+@media (min-width: 900px) and (pointer: fine) {
+  #home .hm-menu { right: 68px; }
+  #home .hm-bell { width: 52px; height: 52px; border-radius: 14px; }
+  #home .hm-bell svg { width: 26px; height: 26px; }
+  #home .hm-badge { min-width: 24px; height: 24px; line-height: 24px; font-size: 13px; }
+  #msgToast { font-size: 18px; }
+}
 </style>
 <script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE3NiIgaGVpZ2h0PSIxNzYiIHJ4PSI0MiIgZmlsbD0iIzIxMjEyNSIgc3Ryb2tlPSIjNWM1YzYwIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MCA5MCkgc2NhbGUoNC42KSB0cmFuc2xhdGUoLTE0LjI1IC0xMikiPgogICAgPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTggNS41djEzYTEgMSAwIDAgMCAxLjUuODZsMTAuNS02LjVhMSAxIDAgMCAwIDAtMS43Mkw5LjUgNC42NEExIDEgMCAwIDAgOCA1LjV6Ii8+CiAgPC9nPgo8L3N2Zz4K">
@@ -679,8 +695,10 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 <body>
 
 <section id="home" hidden>
-  <div class="hm-top"><div class="brand"><svg class="hm-logo" viewBox="14 40 502 180" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"><path d="M295.3 84.7A64 64 0 1 0 295.3 175.3"/><path d="M490.3 84.7A64 64 0 1 0 490.3 175.3"/></g><g fill="none" stroke="#000" stroke-width="9" stroke-linecap="round"><path d="M194.6 98A64 64 0 0 1 238.9 67"/><path d="M389.6 98A64 64 0 0 1 433.9 67"/></g><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
+  <div class="hm-top"><div class="brand"><svg class="hm-logo" viewBox="14 40 130 180" aria-hidden="true"><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
   <button class="hm-menu" id="menuBtn" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  <button class="hm-bell" id="bellBtn" aria-label="Messages" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hm-badge" id="bellBadge" hidden></span></button>
+  <div class="hm-drop" id="bellDrop" hidden></div>
   <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuBoard">Leaderboard</button><button id="menuProfile">Profile</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button><button id="menuLogout">Log out</button></div>
   </div>
   <h1 class="greet">Your projects</h1>
@@ -1189,6 +1207,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   </div>
 </div>
 
+<button id="msgToast" class="msg-toast" hidden><span id="msgToastText"></span><b aria-hidden="true">&#8250;</b></button>
 <script>
 const $ = id => document.getElementById(id);
 // One video element plays; four hidden ones preload the next four clips so quick cuts are seamless
@@ -3980,7 +3999,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v195';
+  const build = 'v196';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4936,6 +4955,82 @@ $('dmFile').onchange = async e => {
 };
 
 
+// Message alerts. The bell on Home shows how many messages friends have sent that you have not read yet.
+// A pop-up appears when a friend sends a new one. It shows only the friend's name, never the message.
+// Counts come from the account server ('social': unread per friend), checked every 15 seconds while the app is open.
+const BELL_POLL_MS = 15000;
+let bellFor = null;   // the account the alerts are for
+let bellSeen = null;  // friend key -> unread count at the last check (null until the first check, which sets no pop-up)
+let bellNow = {};     // friend key -> { name, n } for the friends with unread messages at the last check
+let bellBusy = false, bellTimer = null, toastTimer = null;
+
+function bellBadge(total) {
+  $('bellBadge').hidden = !total;
+  $('bellBadge').textContent = total > 9 ? '9+' : String(total);
+  $('bellBtn').setAttribute('aria-label', total ? 'Messages, ' + total + ' unread' : 'Messages');
+}
+function hideToast() { clearTimeout(toastTimer); $('msgToast').hidden = true; }
+function showToast(name, key) {
+  const t = $('msgToast');
+  $('msgToastText').textContent = name + ' sent you a message';
+  t.dataset.key = key; t.dataset.name = name;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 5000);
+}
+$('msgToast').onclick = () => {
+  const key = $('msgToast').dataset.key, name = $('msgToast').dataset.name;
+  hideToast();
+  if (ME && key) openDm({ key, name });
+};
+function bellClose() { $('bellDrop').hidden = true; $('bellBtn').setAttribute('aria-expanded', 'false'); }
+function renderBell() {
+  const box = $('bellDrop');
+  box.innerHTML = '';
+  if (!ME) { box.appendChild(frEmpty('Sign in to get message alerts.')); return; }
+  const keys = Object.keys(bellNow);
+  if (!keys.length) { box.appendChild(frEmpty('No new messages.')); return; }
+  keys.forEach(k => {
+    const f = bellNow[k];
+    const b = document.createElement('button');
+    b.textContent = f.name + ' · ' + f.n + ' new';
+    b.onclick = () => { bellClose(); openDm({ key: k, name: f.name }); };
+    box.appendChild(b);
+  });
+}
+$('bellBtn').onclick = e => {
+  e.stopPropagation();
+  const open = $('bellDrop').hidden;
+  $('menuDrop').hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
+  $('bellDrop').hidden = !open;
+  $('bellBtn').setAttribute('aria-expanded', String(open));
+  if (open) renderBell();
+};
+document.addEventListener('click', e => {
+  if (!$('bellDrop').hidden && !$('bellDrop').contains(e.target) && !$('bellBtn').contains(e.target)) bellClose();
+});
+async function bellPoll() {
+  if (bellBusy) return;
+  if (!ME) { bellBadge(0); bellNow = {}; bellSeen = null; bellFor = null; bellClose(); return; }
+  if (bellFor !== ME.key) { bellFor = ME.key; bellSeen = null; }
+  bellBusy = true;
+  const r = await accountApi('social', { token: tokenFor(ME.key) });
+  bellBusy = false;
+  if (r.error || !ME) return;
+  const now = {};
+  (r.friends || []).forEach(f => { if (f.unread > 0) now[f.key] = { name: f.name, n: f.unread }; });
+  bellNow = now;
+  bellBadge(Object.values(now).reduce((sum, f) => sum + f.n, 0));
+  if (bellSeen) {
+    const fresh = Object.keys(now).find(k => now[k].n > (bellSeen[k] || 0) && !(dm && dm.key === k));
+    if (fresh) showToast(now[fresh].name, fresh);
+  }
+  bellSeen = {};
+  Object.keys(now).forEach(k => { bellSeen[k] = now[k].n; });
+}
+bellTimer = setInterval(() => { if (!document.hidden) bellPoll(); }, BELL_POLL_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) bellPoll(); });
+setTimeout(bellPoll, 1500);
 // Profile screen (TikTok style): photo, name, status, bio, friends, and a username that changes once every 30 days.
 const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/;
 let prKey = null, prViewOnly = false, prPhoto = null, prLetter = '', prFrom = 'home', prEditing = false;
