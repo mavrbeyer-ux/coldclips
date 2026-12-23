@@ -225,6 +225,8 @@ button:disabled{opacity:.35;cursor:default}
 #fxActs .fx-zoomIn svg{animation:fxZoomIn 2s ease-in-out infinite}
 #fxActs .fx-zoomOut svg{animation:fxZoomOut 2s ease-in-out infinite}
 #fxActs .fx-shake svg{animation:fxShake .6s linear infinite}
+#fxActs .fx-smooth svg{animation:fxSmooth 2s ease-in-out infinite}
+@keyframes fxSmooth{0%,100%{transform:translateX(0)}30%{transform:translateX(-3px)}70%{transform:translateX(3px)}}
 @keyframes fxFadeIn{0%{opacity:0}70%,100%{opacity:1}}
 @keyframes fxFadeOut{0%{opacity:1}70%,100%{opacity:0}}
 @keyframes fxFadeBoth{0%{opacity:0}30%,70%{opacity:1}100%{opacity:0}}
@@ -254,10 +256,11 @@ button:disabled{opacity:.35;cursor:default}
 /* Keyframe diamonds on a clip (tap one to go to it), and the trim edges of the selected clip */
 .kd{position:absolute;top:0;bottom:0;width:18px;margin-left:-9px;z-index:3;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:none}
 .kd::after{content:"";width:8px;height:8px;background:#ffd166;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
-.trim{position:absolute;top:0;bottom:0;width:18px;z-index:5;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;background:rgba(255,255,255,.22)}
+.trim{position:absolute;top:0;bottom:0;width:22px;z-index:5;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;background:rgba(255,255,255,.26);max-width:35%}
+.trimTip{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:6;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.75);color:#fff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .trimL{left:0;border-radius:6px 0 0 6px}
 .trimR{right:0;border-radius:0 6px 6px 0}
-.trim span{width:4px;height:55%;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.trim span{width:5px;height:60%;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .seam i{position:absolute;top:4px;bottom:4px;left:-1px;width:2px;background:#fff}
 .seam button{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--surface);color:#fff;display:grid;place-items:center;pointer-events:auto}
 .seam button.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
@@ -889,7 +892,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <div class="row2">Contrast<div class="sl" id="e-c" data-min="50" data-max="150" data-step="1"><i></i></div></div>
     <div class="row2">Color<div class="sl" id="e-s" data-min="0" data-max="200" data-step="1"><i></i></div></div>
     <div class="row2">Ice tint<div class="sl" id="e-f" data-min="0" data-max="100" data-step="1"><i></i></div></div>
-    <div class="row2" id="lenRow" hidden>Photo length<div class="sl" id="e-len" data-min="1" data-max="10" data-step="0.5"><i></i></div></div>
+    <div class="row2" id="lenRow" hidden>Photo length<div class="sl" id="e-len" data-min="1" data-max="60" data-step="0.5"><i></i></div></div>
     <button id="rot">Rotate 90&#176;</button>
   </section>
   <section class="panel" id="p-speed" hidden>
@@ -1079,9 +1082,19 @@ function applyLook() {
 
 // Clip animation: the overlay's effects, applied at the start and end of each clip on the timeline
 function clipEffect(c, off) {
-  if (!c.anim || c.anim === 'none') return { a: 1, s: 1 };
+  if (!c.anim || c.anim === 'none') return { a: 1, s: 1, x: 0 };
+  if (c.anim === 'smooth') return { a: 1, s: 1, x: smoothX(off, dur(c)) };
   const o = { anim: c.anim, start: 0, len: dur(c) };
-  return { a: ovAlpha(o, off), s: ovScale(o, off) };
+  return { a: ovAlpha(o, off), s: ovScale(o, off), x: 0 };
+}
+// Smooth velocity: the picture glides in from 12% to the left, rests, then glides out to 12% to the right.
+// Each glide eases to a stop at both ends, so the speed rises and falls smoothly. Shares of the frame width.
+const SMOOTH_LEN = 0.6; // seconds for each glide
+function smoothX(off, d) {
+  const L = Math.min(SMOOTH_LEN, d / 2);
+  if (L <= 0) return 0;
+  const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  return -0.12 * (1 - ease(off / L)) + 0.12 * ease((off - (d - L)) / L);
 }
 // Transitions sit at the cut between two clips. They work inside the clips' ends, so the timeline length does not change.
 // clip.trans = { type } on the clip AFTER the cut: it shows its first TRANS_LEN seconds with that transition, and the
@@ -1122,7 +1135,7 @@ function applyClipEffect() {
   const fx = clipEffect(c, local), tr = transFx(cur, local), kv = kfAt(c, local);
   const s = fx.s * tr.s * kv.s;
   const W = stage.clientWidth;
-  const tf = (tr.x ? `translateX(${tr.x.toFixed(2)}%) ` : '') + `translate(${((tr.jx + kv.x) * W).toFixed(2)}px, ${((tr.jy + kv.y) * W).toFixed(2)}px) ` + shakeCss() + `rotate(${(c.adj.r + kv.r).toFixed(2)}deg)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : '');
+  const tf = (tr.x ? `translateX(${tr.x.toFixed(2)}%) ` : '') + `translate(${((tr.jx + kv.x + fx.x) * W).toFixed(2)}px, ${((tr.jy + kv.y) * W).toFixed(2)}px) ` + shakeCss() + `rotate(${(c.adj.r + kv.r).toFixed(2)}deg)` + (s !== 1 ? ` scale(${s.toFixed(4)})` : '');
   for (const el of [vid, vidNext, pimg]) { el.style.opacity = fx.a * tr.a; el.style.transform = tf; el.style.filter = look(c); }
 }
 // Keyframes: the picture's place (x and y, as fractions of the frame's width), its size (s, 1 = normal) and its extra turn (r, degrees).
@@ -1604,7 +1617,10 @@ function trimStart(e, c, side) {
   e.stopPropagation(); e.preventDefault();
   if (playing) togglePlay();
   const h = e.currentTarget;
-  trimDrag = { c, side, x: e.clientX, in0: c.in, out0: c.out, card: h.parentElement, px: cards.getBoundingClientRect().width / Math.max(total(), 0.001) };
+  const tip = document.createElement('span'); // the length, shown on the clip while the edge moves
+  tip.className = 'trimTip'; tip.textContent = dur(c).toFixed(1) + 's';
+  h.parentElement.appendChild(tip);
+  trimDrag = { c, side, x: e.clientX, in0: c.in, out0: c.out, card: h.parentElement, tip, px: cards.getBoundingClientRect().width / Math.max(total(), 0.001) };
   h.setPointerCapture(e.pointerId);
 }
 function trimMove(e) {
@@ -1612,19 +1628,24 @@ function trimMove(e) {
   if (!k) return;
   const c = k.c, sp = spd(c), d = (e.clientX - k.x) / k.px; // d: timeline seconds the finger moved
   if (c.type === 'image') {
-    if (k.side === 'l') c.in = clamp(k.in0 + d, k.out0 - 10, k.out0 - 0.3);
-    else c.out = k.in0 + clamp(k.out0 - k.in0 + d, 0.3, 10);
+    if (k.side === 'l') c.in = clamp(k.in0 + d, k.out0 - 60, k.out0 - 0.3);
+    else c.out = k.in0 + clamp(k.out0 - k.in0 + d, 0.3, 60);
   } else if (k.side === 'l') {
     c.in = clamp(k.in0 + d * sp, 0, k.out0 - 0.3 * sp);
   } else {
     c.out = clamp(k.out0 + d * sp, k.in0 + 0.3 * sp, Math.max(c.srcMax ?? k.out0, k.in0 + 0.3 * sp));
   }
   if (k.card) k.card.style.flex = String(Math.max(dur(c), 0.05));
+  // The transition buttons at the cuts follow the edge while it moves
+  const cs = cards.querySelectorAll('.card');
+  cards.querySelectorAll('.seam').forEach((s, j) => { if (cs[j + 1]) s.style.left = cs[j + 1].offsetLeft + 'px'; });
+  if (k.tip) k.tip.textContent = dur(c).toFixed(1) + 's';
 }
 function trimEnd() {
   const k = trimDrag;
   if (!k) return;
   trimDrag = null;
+  if (k.tip) k.tip.remove();
   const c = k.c;
   if (c.in === k.in0 && c.out === k.out0) return; // a tap, not a trim
   kfTrim(c, (c.in - k.in0) / spd(c));
@@ -1939,7 +1960,7 @@ async function exportVideo() {
       const loc = mode === 'video' ? clamp((v.currentTime - ec.in) / spd(ec), 0, dur(ec)) : (performance.now() - ecImgT0) / 1000;
       const fx = clipEffect(ec, loc), tr = transFx(clips.indexOf(ec), loc), kv = kfAt(ec, loc);
       ctx.save();
-      ctx.translate(cv.width / 2 + ((tr.x / 100) + tr.jx + kv.x) * cv.width, cv.height / 2 + (tr.jy + kv.y) * cv.width);
+      ctx.translate(cv.width / 2 + ((tr.x / 100) + tr.jx + kv.x + fx.x) * cv.width, cv.height / 2 + (tr.jy + kv.y) * cv.width);
       ctx.rotate((ec.adj.r + kv.r) * Math.PI / 180);
       ctx.scale(fx.s * tr.s * kv.s, fx.s * tr.s * kv.s);
       ctx.globalAlpha = fx.a * tr.a;
@@ -2063,7 +2084,7 @@ function setOverlay(f) {
 }
 // Fade in and fade out of the overlay: 0.5 seconds each, measured from its start and end on the timeline
 const FADE = 0.5;
-const ANIMS = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Fade in and out'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out']];
+const ANIMS = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Fade in and out'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['smooth', 'Smooth velocity']];
 function ovAlpha(o, tt) {
   const k = o.anim || 'none';
   let a = 1;
@@ -2157,7 +2178,7 @@ bindSlider($('e-shake'), v => {
 });
 $('shakeEditBack').onclick = () => setBar('shake');
 // Effects row: one square tile per effect. Each tile has a little frame that loops the effect so you can see it
-const FX_TILES = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Both fades'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['shake', 'Shake'], ['4k', '4K quality']];
+const FX_TILES = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out'], ['fadeBoth', 'Both fades'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out'], ['smooth', 'Smooth velocity'], ['shake', 'Shake'], ['4k', '4K quality']];
 // 4K quality: when on, exports are 4K (3840 pixels on the long side) instead of 1080p. Remembered on this phone.
 let export4k = saved('cc-export-4k') === '1';
 const FX_FRAME = '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-5 3.5 3.5 2.5-2.5 5 5"/>';
@@ -2411,7 +2432,7 @@ let pendingAnim = 'none', animFor = 'overlay';
 function renderAnimList() {
   const list = $('animList');
   list.innerHTML = '';
-  ANIMS.forEach(([key, label]) => {
+  ANIMS.filter(([key]) => key !== 'smooth' || animFor === 'clip').forEach(([key, label]) => { // overlays cannot glide
     const b = document.createElement('button');
     b.className = 'animRow' + (pendingAnim === key ? ' on' : '');
     const name = document.createElement('span');
