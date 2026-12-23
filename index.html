@@ -201,7 +201,6 @@ button:disabled{opacity:.35;cursor:default}
 #txtDone{margin-left:auto}
 .cropRow{display:flex;gap:6px}
 .cropRow .chip{flex:1;padding:0;height:34px;font-size:12px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button[hidden]{display:none!important}
 #clipActs button{flex:1 1 0;min-width:0}
 #keyActs button{flex:1 1 0;min-width:0}
@@ -450,18 +449,6 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .fr-item b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fr-item small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 /* Profile */
-.pr-card{padding:16px}
-.pr-top{display:flex;align-items:center;gap:14px}
-.pr-photo{flex:none;width:76px;height:76px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface2);color:#fff;font-size:28px;font-weight:700;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.pr-photo img{width:100%;height:100%;object-fit:cover}
-.pr-id{min-width:0}
-.pr-id b{display:block;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pr-id small{display:block;margin-top:2px;color:var(--muted);font-size:13px}
-.pr-field{display:block;margin-top:12px;color:var(--muted);font-size:13px}
-.pr-field .fr-input{display:block;width:100%;margin-top:6px;padding:0 14px;box-sizing:border-box}
-.pr-bio{display:block;width:100%;margin-top:6px;padding:10px 14px;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:16px;resize:none}
-.pr-actions{display:flex;justify-content:flex-end;margin-top:14px}
-.pr-actions .fr-btn:disabled{opacity:.5}
 /* Code manager (owner only) */
 .cm-card{padding:0 16px 16px}
 .cm-card .dx-p{margin:0;padding:14px 0 4px;color:var(--muted);font-size:14px;line-height:1.4}
@@ -607,7 +594,6 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .ios-glass .tabs{background:rgba(20,20,26,calc(var(--gk) * .45));-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);border-top:1px solid rgba(255,255,255,calc(var(--gk) * .16))}
 .ios-glass .panel{background:rgba(24,24,30,calc(var(--gk) * .5));border:1px solid rgba(255,255,255,calc(var(--gk) * .18));border-radius:28px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .25)),0 10px 30px rgba(0,0,0,calc(var(--gk) * .4))!important}
 .ios-glass .panel.ovFloat{background:rgba(0,0,0,.86);border:1px solid var(--line);border-radius:8px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none!important}
-#stage.ios-glass-stage{background:none}
 .ios-glass #stage{background:rgba(255,255,255,calc(var(--gk) * .04));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:28px;box-shadow:inset 0 1px 0 rgba(255,255,255,calc(var(--gk) * .2))!important}
 .ios-glass .sheet{background:rgba(0,0,0,calc(var(--gk) * .35));-webkit-backdrop-filter:blur(var(--gb));backdrop-filter:blur(var(--gb))}
 .ios-glass label.opt{background:rgba(255,255,255,calc(var(--gk) * .10));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:20px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%)}
@@ -635,6 +621,56 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .ios-glass .st-row{border-top:1px solid rgba(255,255,255,calc(var(--gk) * .14))}
 .ios-glass .st-toggle.on{background:rgba(255,255,255,.92)}
 .ios-glass #home .hm-drop{background:rgba(24,24,30,calc(var(--gk) * .6));border:1px solid rgba(255,255,255,calc(var(--gk) * .2));border-radius:22px;-webkit-backdrop-filter:blur(var(--gb)) saturate(180%);backdrop-filter:blur(var(--gb)) saturate(180%)}
+/* Computers and large screens: 900px wide or more, with a mouse or trackpad.
+   Phones and narrow windows keep the layouts above exactly as they are. */
+@media (min-width: 900px) and (pointer: fine) {
+  body { font-size: 16px; }
+  button { cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease, opacity .15s ease; }
+  button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* Home: a wide page, with projects as cards in a grid */
+  #home { max-width: 1120px; padding: calc(env(safe-area-inset-top,0px) + 36px) 56px 64px; }
+  #home .brand { font-size: 30px; gap: 16px; }
+  #home .hm-logo { height: 68px; }
+  #home .hm-menu { width: 52px; height: 52px; border-radius: 14px; }
+  #home .greet { font-size: 60px; margin: 56px 0 10px; letter-spacing: -1px; }
+  #home .sub { font-size: 18px; margin-bottom: 36px; }
+  #home .hm-hero { padding: 26px 30px; border-radius: 28px; gap: 22px; }
+  #home .hm-hero:hover { background: #ececec; }
+  #home .hm-ico { width: 72px; height: 72px; border-radius: 20px; }
+  #home .hm-ico svg { width: 30px; height: 30px; }
+  #home .hm-t b { font-size: 24px; }
+  #home .hm-t small { font-size: 17px; }
+  #home .hm-go { width: 48px; height: 48px; font-size: 24px; }
+  #home .hm-sec { margin: 48px 2px 16px; }
+  #home .hm-sec h2 { font-size: 14px; }
+  #home .hm-count { font-size: 14px; }
+  #home .hm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; border: none; background: none; overflow: visible; }
+  #home .hm-row, #home .hm-row:first-child { border: 1px solid var(--line); border-radius: 22px; background: var(--surface); padding: 16px; gap: 16px; }
+  #home .hm-row:hover { background: var(--surface2); border-color: rgba(255,255,255,.34); }
+  #home .hm-thumb { width: 84px; height: 84px; border-radius: 16px; }
+  #home .hm-meta b { font-size: 19px; }
+  #home .hm-meta small { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #home .hm-empty { grid-column: 1 / -1; padding: 40px 24px; font-size: 16px; }
+  #home .hm-drop { min-width: 240px; }
+  #home .hm-drop button { font-size: 17px; padding: 14px 16px; }
+
+  /* Studio: a larger top bar, preview and toolbar. The timeline keeps its own sizes. */
+  .top { padding-left: 24px; padding-right: 24px; gap: 14px; font-size: 16px; }
+  .top button { min-height: 44px; }
+  #stage { margin: 12px 24px; border-radius: 16px; }
+  .tabs { justify-content: center !important; gap: 4px !important; padding: 0 16px !important; }
+  .tabs button { flex: 0 0 auto !important; min-width: 104px; min-height: 84px !important; padding: 12px 18px 14px !important; font-size: 14px; }
+  .tabs svg { width: 28px !important; height: 28px !important; }
+
+  /* Settings, friends, profile and messages: a wider centred column */
+  #settings, #friends, #accounts, #profile, #dm { max-width: 880px; }
+  #settings, #friends, #accounts, #profile { font-size: 16px; padding-left: 40px; padding-right: 40px; }
+  .au-wrap { max-width: 560px; }
+  .au-box { max-width: 440px; padding: 30px; border-radius: 24px; }
+  #note { font-size: 14px; padding: 8px 24px; }
+  #time { font-size: 15px; }
+}
 </style>
 <script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE3NiIgaGVpZ2h0PSIxNzYiIHJ4PSI0MiIgZmlsbD0iIzIxMjEyNSIgc3Ryb2tlPSIjNWM1YzYwIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MCA5MCkgc2NhbGUoNC42KSB0cmFuc2xhdGUoLTE0LjI1IC0xMikiPgogICAgPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTggNS41djEzYTEgMSAwIDAgMCAxLjUuODZsMTAuNS02LjVhMSAxIDAgMCAwIDAtMS43Mkw5LjUgNC42NEExIDEgMCAwIDAgOCA1LjV6Ii8+CiAgPC9nPgo8L3N2Zz4K">
@@ -3944,7 +3980,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v194';
+  const build = 'v195';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4364,7 +4400,6 @@ async function signInWith(name, pass) {
   }
   return r;
 }
-function currentAccount() { return ME; }
 function myKey() { return ME ? ME.key : null; }
 
 function showAuth(mode) {
