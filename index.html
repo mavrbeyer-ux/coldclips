@@ -377,6 +377,14 @@ button:disabled{opacity:.35;cursor:default}
 #progFill{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#fff;width:0}
 #progKnob{position:absolute;top:50%;left:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:6px;background:#fff;border:2px solid #000;pointer-events:none}
 .selActs{display:flex;gap:6px}
+/* Coach: one tip under the timeline about what the edit is missing; tap it to open the tool it names */
+#coach{order:4;margin:0 12px 6px;display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:0 4px 0 0}
+#coach[hidden]{display:none}
+.coachGo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:9px 10px;border:none;background:none;color:#fff;font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer}
+.coachGo:disabled{cursor:default;opacity:1}
+.coachTag{flex:none;padding:2px 7px;border-radius:9px;background:#fff;color:#000;font-size:11px;font-weight:700}
+#coachTip{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.coachX{flex:none;width:34px;height:34px;border:none;background:none;color:var(--muted);font-size:14px;cursor:pointer}
 /* Top-right menu, Settings page and categories (all phones) */
 #home .hm-top{position:relative}
 #home .hm-menu{position:absolute;right:58px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-content:center;gap:5px;background:var(--surface2);border:1px solid var(--line)}
@@ -686,6 +694,13 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   #home .hm-bell svg { width: 26px; height: 26px; }
   #home .hm-badge { min-width: 24px; height: 24px; line-height: 24px; font-size: 13px; }
   #msgToast { font-size: 18px; }
+}
+
+/* Computers: the coach tip reads at the same size as the status line */
+@media (min-width: 900px) and (pointer: fine) {
+  #coach { margin: 0 24px 8px; }
+  .coachGo { font-size: 14px; padding: 11px 14px; }
+  .coachTag { font-size: 12px; }
 }
 </style>
 <script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
@@ -1081,6 +1096,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     </div>
   </div>
   <div id="note"></div>
+  <div id="coach" hidden><button type="button" id="coachGo" class="coachGo"><span class="coachTag">Coach</span><span id="coachTip"></span></button><button type="button" id="coachX" class="coachX" aria-label="Hide this tip">&#10005;</button></div>
   <section class="panel" id="p-adjust">
     <div class="row2">Brightness<div class="sl" id="e-b" data-min="50" data-max="150" data-step="1"><i></i></div></div>
     <div class="row2">Contrast<div class="sl" id="e-c" data-min="50" data-max="150" data-step="1"><i></i></div></div>
@@ -2137,6 +2153,7 @@ function renderCards() {
   renderShake();
   renderFxRow();
   drawHead();
+  coachRun();
 }
 
 // Clip effects row: every clip with an effect gets its own little rectangle here, under the clip. It is drawn from the clips
@@ -3296,6 +3313,7 @@ function renderTexts() {
     txtFrame.appendChild(el);
   }
   layoutTexts();
+  coachRun();
 }
 function addText() {
   if (!clips.length) { note('Add a clip first, then add text.'); return; }
@@ -3364,6 +3382,41 @@ $('ovDone').onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
 };
 
+// Coach: one tip at a time about what the edit is missing. It only reads the timeline and never changes it.
+// Tap the tip to open the tool it names, or the cross to hide it until the studio is opened again.
+const coachGone = new Set(); // tips hidden in this studio visit
+let coachNow = null;         // the tip on screen
+const COACH_TIPS = [
+  { id: 'title', tab: 'text', text: 'Add a title so viewers know what this is about. Tap Text.',
+    when: () => texts.length === 0 },
+  { id: 'music', tab: 'audio', text: 'No sound under the edit yet. Tap Audio to add some.',
+    when: () => !track && total() > 8 },
+  { id: 'cuts', text: 'Every cut is a plain cut. Tap a round button between two clips to add a fade or zoom.',
+    when: () => clips.length > 1 && clips.slice(1).every(c => !c.trans) },
+  { id: 'short', text: 'A clip is under half a second and may flash by. Drag its edge to make it longer.',
+    when: () => clips.some(c => dur(c) < 0.5) },
+  { id: 'still', text: 'A photo stays still. Tap it, then Animate to give it some motion.',
+    when: () => clips.some(c => c.type === 'image' && (!c.anim || c.anim === 'none') && !(c.kf && c.kf.length)) },
+  { id: 'mute', text: 'A video clip is muted. Tap it, then Volume to turn the sound up.',
+    when: () => clips.some(c => c.type === 'video' && c.vol === 0) },
+  { id: 'end', text: 'End on a fade out so the edit does not stop abruptly. Tap the last clip, then Animate.',
+    when: () => clips.length > 0 && !/fadeOut|fadeBoth/.test(clips[clips.length - 1].anim || '') },
+  { id: 'look', tab: 'filters', text: 'The colors are untouched. Tap Filters for a look.',
+    when: () => clips.every(c => { const a = c.adj || defAdj(), d = defAdj(); return ['b', 'c', 's', 'f'].every(k => a[k] === d[k]); }) }
+];
+function coachRun() {
+  const tip = clips.length ? COACH_TIPS.find(t => !coachGone.has(t.id) && t.when()) : null;
+  coachNow = tip || null;
+  $('coach').hidden = !tip;
+  if (!tip) return;
+  $('coachTip').textContent = tip.text;
+  $('coachGo').disabled = !tip.tab;
+}
+$('coachGo').onclick = () => {
+  if (!coachNow || !coachNow.tab) return;
+  document.querySelector(`#mainTabs button[data-tab="${coachNow.tab}"]`).click();
+};
+$('coachX').onclick = () => { if (coachNow) coachGone.add(coachNow.id); coachRun(); };
 // Audio: one sound track, pulled out of a video from your photos. It plays under the video and is included in export
 const aud = new Audio(); aud.preload = 'auto';
 let track = null;
@@ -3371,6 +3424,7 @@ function renderAudioRow() {
   $('audioWrap').hidden = !track; // the Audio row only shows when a sound is added
   $('audioRow').textContent = track ? '♪ ' + track.name : 'Tap Audio to add a sound';
   $('aRemove').hidden = !track;
+  coachRun();
 }
 function syncAudio() {
   if (!track) return;
@@ -3987,7 +4041,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v197';
+  const build = 'v198';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4139,6 +4193,7 @@ $('pmCancel').onclick = closePMenu;
 $('pmenu').onclick = e => { if (e.target === $('pmenu')) closePMenu(); };
 
 function openStudio() {
+  coachGone.clear();
   $('home').hidden = true;
   $('studio').hidden = false;
   renderCards();
