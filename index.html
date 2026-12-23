@@ -3505,14 +3505,9 @@ $('dxMore').onclick = () => {
   rememberDeluxeAsk();
 };
 $('dxLater').onclick = () => { $('deluxeAsk').hidden = true; rememberDeluxeAsk(); };
-// Passcode: turns on Deluxe on this phone. The code is written in the app's source, so this is a light lock, not a secret.
-const DELUXE_CODE = 'ilikefemboys';
 // Owner passcode for the website copy (no platform owner there). Turns on owner tools on this phone only.
 const OWNER_CODE = 'owner-cc-7k2qz';
-// Timed codes: each gives Deluxe for a set number of days, and each can be redeemed once on this phone.
-const TIMED_CODES = { mint: { days: 1 } };
 function deluxeUntil() { return Number(saved('cc-deluxe-until')) || 0; }
-function codesUsed() { try { return JSON.parse(saved('cc-codes-used')) || []; } catch (e) { return []; } }
 function codeUnlocked() { return saved('cc-deluxe-code') === '1' || Date.now() < deluxeUntil(); }
 // Repaints the Deluxe buttons when a timed code runs out, so they change without a reload.
 let deluxeEndTimer = null;
@@ -3580,18 +3575,11 @@ async function tryCode() {
     paintDeluxe();
     return;
   }
-  if (Object.prototype.hasOwnProperty.call(TIMED_CODES, typed)) {
-    if (codesUsed().includes(typed)) return codeFail('That code has already been used on this phone.');
-    const msg = grantDeluxe(TIMED_CODES[typed].days);
-    keep('cc-codes-used', JSON.stringify([...codesUsed(), typed]));
-    return codeDone(msg);
-  }
-  if (typed === DELUXE_CODE) return codeDone(grantDeluxe(0));
   return redeemServerCode(typed);
 }
 $('codeGo').onclick = tryCode;
 // Code manager (owner only): add and delete codes, see who used each one, and stop someone with the red dot.
-const CM_BUILT_IN = name => Object.prototype.hasOwnProperty.call(TIMED_CODES, name) || name === DELUXE_CODE || name === OWNER_CODE;
+const CM_BUILT_IN = name => name === OWNER_CODE;
 function cmFail(t) { $('cmOk').hidden = true; $('cmErr').textContent = t; $('cmErr').hidden = false; }
 function cmGood(t) { $('cmErr').hidden = true; $('cmOk').textContent = t; $('cmOk').hidden = false; }
 function cmDaysText(d) { return d === 0 ? 'Always' : d === 1 ? '1 day' : d + ' days'; }
@@ -3999,7 +3987,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v196';
+  const build = 'v197';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
