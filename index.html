@@ -3869,7 +3869,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v191';
+  const build = 'v190';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4191,95 +4191,45 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-home]')) openHome();
 });
 
-// Accounts live on the server, so one account works on every phone. Each phone keeps only the sign-in
-// token for each account it has used. Passwords and friend lists are never kept in the app.
-const ACCOUNTS_URL = 'https://jkhlvfmspxkkwroatvrc.supabase.co/functions/v1/accounts';
-const AU_ACCOUNTS = 'cc-accounts', OLD_AU_ACCOUNT = 'cc-account', AU_SESSION = 'cc-session', AU_TOKENS = 'cc-tokens';
-const GUEST = 'guest';
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Account: accounts are kept on this phone. The app opens only after signing in.
+const AU_ACCOUNTS = 'cc-accounts', AU_ACCOUNT = 'cc-account', AU_SESSION = 'cc-session';
 let auMode = 'create';
-let ME = null;               // the account signed in on this phone (as the server returns it), or null
-let prAcc = null;            // the account whose profile is open
-let pendingRestore = null;   // { name, pass } while the deletion notice is showing
-function setAuthError(msg) { $('auErr').textContent = msg; $('auErr').hidden = !msg; }
-function sessionPending() { const s = saved(AU_SESSION); return !!s && s !== GUEST && !ME; }
-
-// Calls the account server. Always resolves: a failure comes back as { error, message }.
-async function accountApi(action, body = {}) {
-  let res;
+async function sha256(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function accountsList() {
   try {
-    res = await fetch(ACCOUNTS_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
-  } catch (e) {
-    return { error: 'offline', message: 'Could not reach the account server. Check your connection and try again.' };
-  }
-  try { return await res.json(); }
-  catch (e) { return { error: 'server', message: 'The account server did not answer. Try again.' }; }
+    const list = JSON.parse(localStorage.getItem(AU_ACCOUNTS));
+    if (Array.isArray(list)) return list;
+    const one = JSON.parse(localStorage.getItem(AU_ACCOUNT)); // an account made before several were allowed
+    return one ? [one] : [];
+  } catch (e) { return []; }
 }
-// Sign-in tokens for the accounts used on this phone.
-function deviceTokens() {
-  try { const l = JSON.parse(saved(AU_TOKENS)); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+function saveAccounts(list) { localStorage.setItem(AU_ACCOUNTS, JSON.stringify(list)); }
+function accountFor(key) {
+  const k = String(key || '').toLowerCase();
+  return accountsList().find(a => a.name.toLowerCase() === k || (a.email && a.email === k)) || null;
 }
-function saveDeviceTokens(list) { keep(AU_TOKENS, JSON.stringify(list)); }
-function tokenFor(key) { const e = deviceTokens().find(x => x.key === key); return e ? e.token : ''; }
-function rememberToken(key, token) { saveDeviceTokens([...deviceTokens().filter(x => x.key !== key), { key, token }]); }
-function forgetToken(key) { saveDeviceTokens(deviceTokens().filter(x => x.key !== key)); }
-function renameToken(oldKey, newKey) { saveDeviceTokens(deviceTokens().map(x => x.key === oldKey ? { ...x, key: newKey } : x)); }
-
-// Accounts made before the server existed are saved on this phone. Their username and password still work:
-// they are moved to the server the first time they sign in.
-function legacyAccounts() {
-  try { const l = JSON.parse(saved(AU_ACCOUNTS)); if (Array.isArray(l)) return l; } catch (e) {}
-  try { const one = JSON.parse(saved(OLD_AU_ACCOUNT)); return one ? [one] : []; } catch (e) { return []; }
-}
-function legacyFor(name) {
-  const k = String(name).trim().toLowerCase();
-  return legacyAccounts().find(a => a.name && a.name.toLowerCase() === k && a.salt && a.hash) || null;
-}
-function legacyRemove(name) {
-  const k = name.toLowerCase();
-  keep(AU_ACCOUNTS, JSON.stringify(legacyAccounts().filter(a => a.name.toLowerCase() !== k)));
-  try { const one = JSON.parse(saved(OLD_AU_ACCOUNT)); if (one && one.name && one.name.toLowerCase() === k) localStorage.removeItem(OLD_AU_ACCOUNT); } catch (e) {}
-}
-function legacyPayload(a) {
-  let social = {};
-  try { social = JSON.parse(saved('cc-social')) || {}; } catch (e) {}
-  const m = social[a.name.toLowerCase()] || {};
-  return { name: a.name, salt: a.salt, hash: a.hash, made: a.made || Date.now(), display: a.display || '', status: a.status || '',
-           bio: a.bio || '', photo: a.photo || null, unameAt: a.unameAt || null, friends: m.friends || [], in: m.in || [], out: m.out || [] };
-}
-// Signs in on the server. An account that only exists on this phone is moved up first.
-async function signInWith(name, pass) {
-  let r = await accountApi('signin', { name, pass });
-  if (r.error === 'invalid') {
-    const old = legacyFor(name);
-    if (old) {
-      const moved = await accountApi('import', legacyPayload(old));
-      if (moved.ok || moved.error === 'taken') {
-        r = await accountApi('signin', { name, pass });
-        if (r.token) legacyRemove(old.name);
-      }
-    }
-  }
-  return r;
-}
-function currentAccount() { return ME; }
-function myKey() { return ME ? ME.key : null; }
-
+function currentAccount() { const e = saved(AU_SESSION); return e && e !== GUEST ? accountFor(e) : null; }
+const GUEST = 'guest';
+function setAuthError(msg) { $('auErr').textContent = msg; $('auErr').hidden = !msg; }
 function showAuth(mode) {
-  const hasAccounts = deviceTokens().length > 0 || legacyAccounts().length > 0;
+  const hasAccounts = accountsList().length > 0;
   auMode = mode || (hasAccounts ? 'signin' : 'create');
   const create = auMode === 'create';
   $('auTitle').textContent = create ? 'Create your account' : 'Sign in';
-  $('auSub').textContent = create ? 'Create an account to start editing. Your friends can find you from any phone.' : 'Sign in to ColdClips on this phone.';
+  $('auSub').textContent = create ? 'Create an account to start editing. Your projects stay on this phone.' : 'Sign in to ColdClips on this phone.';
   $('auGo').textContent = create ? 'Create account' : 'Sign in';
   $('auSwitch').textContent = create ? 'Already have an account? Sign in' : 'Create a new account';
   $('auSwitch').hidden = create; // the Sign in button above Create account covers the create screen
   $('auSignIn').hidden = !create;
-  $('auBack').hidden = !(ME || saved(AU_SESSION) === GUEST);
+  $('auBack').hidden = !(currentAccount() || saved(AU_SESSION) === GUEST);
   setAuthError('');
   $('auName').value = ''; $('auPass').value = '';
   $('pdBox').hidden = true; $('auForm').hidden = false; $('auGuest').hidden = false;
   $('accounts').hidden = true; $('friends').hidden = true;
+  purgeDeleted();
   $('home').hidden = true; $('settings').hidden = true; $('studio').hidden = true;
   $('auth').hidden = false;
 }
@@ -4289,61 +4239,64 @@ function enterApp(key) {
   $('home').hidden = false;
   renderRecent();
 }
-// Puts an account on this phone as the one signed in.
-function signedIn(acc, token) {
-  ME = acc;
-  rememberToken(acc.key, token);
-  enterApp(acc.key);
+// Accounts: deleting keeps the account for 7 days. Signing in during that time offers to restore it.
+const DAY_MS = 24 * 60 * 60 * 1000;
+let pendingRestore = null;
+function purgeDeleted() {
+  const now = Date.now();
+  const list = accountsList();
+  const gone = list.filter(a => a.deleteAt && a.deleteAt <= now).map(a => a.name.toLowerCase());
+  if (!gone.length) return;
+  saveAccounts(list.filter(a => !(a.deleteAt && a.deleteAt <= now)));
+  const d = socialAll();
+  for (const k of gone) delete d[k];
+  for (const k in d) for (const f of ['friends', 'out', 'in']) d[k][f] = d[k][f].filter(x => !gone.includes(x));
+  socialSave(d);
+  if (gone.includes(String(saved(AU_SESSION) || '').toLowerCase())) keep(AU_SESSION, '');
 }
-// Accounts scheduled for deletion keep working for 7 days. Signing in during that time offers to restore them.
-function showPending(name, pass, deleteAt) {
-  pendingRestore = { name, pass };
+function showPending(a) {
+  pendingRestore = a.name;
   $('auTitle').textContent = 'Account in deletion progress';
-  $('auSub').textContent = 'This account will be deleted on ' + new Date(deleteAt).toLocaleDateString() + '. Restore it to keep using it.';
+  $('auSub').textContent = 'This account will be deleted on ' + new Date(a.deleteAt).toLocaleDateString() + '. Restore it to keep using it.';
   setAuthError('');
   $('auForm').hidden = true; $('auGuest').hidden = true; $('auSwitch').hidden = true; $('auSignIn').hidden = true; $('auBack').hidden = true;
   $('pdBox').hidden = false;
 }
 $('pdRestore').onclick = () => { $('restoreConfirm').hidden = false; };
 $('restoreNo').onclick = () => { $('restoreConfirm').hidden = true; };
-$('restoreYes').onclick = async () => {
+$('restoreYes').onclick = () => {
   $('restoreConfirm').hidden = true;
-  if (!pendingRestore) return;
-  const r = await accountApi('restore', pendingRestore);
-  if (r.error) return setAuthError(r.message || 'Could not restore this account.');
+  const name = pendingRestore;
   pendingRestore = null;
-  signedIn(r.account, r.token);
+  saveAccounts(accountsList().map(x => { if (x.name !== name) return x; const { deleteAt, ...rest } = x; return rest; }));
+  enterApp(name);
 };
 $('pdCancel').onclick = () => { pendingRestore = null; showAuth('signin'); };
-
 function openAccounts() {
-  const k = saved(AU_SESSION);
+  const a = currentAccount();
   $('home').hidden = true;
   $('accounts').hidden = false;
-  $('acWho').textContent = ME ? 'Signed in as ' + ME.name
-    : sessionPending() ? 'Could not reach the account server. Try again in a moment.'
-    : 'Guest. Sign in to an account to delete it.';
-  $('acDelete').disabled = !ME;
+  $('acWho').textContent = a ? 'Signed in as ' + a.name : 'Guest. Sign in to an account to delete it.';
+  $('acDelete').disabled = !a;
   $('acDelBox').hidden = true; $('acDelPass').value = ''; $('acDelErr').hidden = true;
   renderOwnerAccounts();
   window.scrollTo(0, 0);
 }
-// Owner only: lists the usernames and when each was made. Passwords are never sent to the app.
-async function renderOwnerAccounts() {
+// Owner only: lists the usernames on this phone and when each was made. Passwords are stored only as a salted hash, so they are never shown.
+function renderOwnerAccounts() {
   $('acOwnerBox').hidden = !appOwner;
   if (!appOwner) return;
   const list = $('acList');
   list.replaceChildren();
-  const r = await accountApi('owner_accounts', { owner: OWNER_CODE });
-  if (r.error) { const err = document.createElement('div'); err.className = 'st-row'; err.textContent = r.message; list.append(err); return; }
-  if (!r.accounts.length) {
+  const all = accountsList();
+  if (!all.length) {
     const none = document.createElement('div');
     none.className = 'st-row';
-    none.textContent = 'No accounts yet.';
+    none.textContent = 'No accounts on this phone yet.';
     list.append(none);
     return;
   }
-  for (const a of r.accounts) {
+  for (const a of all) {
     const row = document.createElement('div');
     row.className = 'st-row';
     const name = document.createElement('span');
@@ -4359,13 +4312,8 @@ async function renderOwnerAccounts() {
 $('menuSwitch').onclick = () => { menuDrop.hidden = true; openAccounts(); };
 $('acctBack').onclick = () => { $('accounts').hidden = true; $('home').hidden = false; };
 $('acSwitch').onclick = () => { $('accounts').hidden = true; showAuth('signin'); $('auSub').textContent = 'Sign in to another account on this phone.'; };
-// Log out ends this phone's sign-in. Signing in again needs the username and password.
-async function logOut() {
-  const key = ME ? ME.key : saved(AU_SESSION);
-  const token = key ? tokenFor(key) : '';
-  if (token) await accountApi('signout', { token });
-  if (key) forgetToken(key);
-  ME = null;
+// Log out ends the session only. The account stays on this phone, so its username and password still sign it back in.
+function logOut() {
   keep(AU_SESSION, '');
   $('accounts').hidden = true;
   showAuth('signin');
@@ -4377,11 +4325,11 @@ $('acAdd').onclick = () => { $('accounts').hidden = true; showAuth('create'); };
 $('acDelete').onclick = () => { $('acDelBox').hidden = false; $('acDelErr').hidden = true; $('acDelPass').focus(); };
 $('acDelNo').onclick = () => { $('acDelBox').hidden = true; $('acDelPass').value = ''; };
 $('acDelGo').onclick = async () => {
-  if (!ME) return;
-  const r = await accountApi('delete_account', { token: tokenFor(ME.key), pass: $('acDelPass').value });
-  if (r.error) { $('acDelErr').textContent = r.message || 'Could not delete this account.'; $('acDelErr').hidden = false; return; }
-  forgetToken(ME.key);
-  ME = null;
+  const a = currentAccount();
+  if (!a) return;
+  const pass = $('acDelPass').value;
+  if ((await sha256(a.salt + ':' + pass)) !== a.hash) { $('acDelErr').textContent = 'Password is incorrect.'; $('acDelErr').hidden = false; return; }
+  saveAccounts(accountsList().map(x => x.name === a.name ? { ...x, deleteAt: Date.now() + 7 * DAY_MS } : x));
   keep(AU_SESSION, '');
   $('accounts').hidden = true;
   showAuth('signin');
@@ -4398,25 +4346,38 @@ $('auForm').onsubmit = async e => {
   $('auGo').disabled = true;
   try {
     if (auMode === 'create') {
-      const r = await accountApi('signup', { name, pass });
-      if (r.error) return setAuthError(r.message);
-      signedIn(r.account, r.token);
+      const list = accountsList();
+      if (list.some(a => a.name.toLowerCase() === name.toLowerCase())) return setAuthError('User already taken');
+      const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const hash = await sha256(salt + ':' + pass);
+      try { saveAccounts([...list, { name, salt, hash, made: Date.now() }]); }
+      catch (err) { return setAuthError('Could not save your account on this phone.'); }
+      enterApp(name);
     } else {
-      const r = await signInWith(name, pass);
-      if (r.error === 'pending') return showPending(name, pass, r.deleteAt);
-      if (r.error) return setAuthError(r.message || 'Could not sign in.');
-      signedIn(r.account, r.token);
+      const a = accountFor(name);
+      if (!a || (await sha256(a.salt + ':' + pass)) !== a.hash) return setAuthError('Username or password is incorrect.');
+      if (a.deleteAt) return showPending(a);
+      enterApp(a.name);
     }
+  } catch (err) {
+    setAuthError('Could not sign in on this phone.');
   } finally {
     $('auGo').disabled = false;
   }
 };
-
-// Friends live on the server, so they show up on every phone. A request waits as pending until the other account accepts it.
-function setFrMsg(err, ok) {
-  $('frErr').textContent = err || ''; $('frErr').hidden = !err;
-  $('frOk').textContent = ok || ''; $('frOk').hidden = !ok;
+// Friends: stored on this phone. Requests wait as pending until the other account accepts them here.
+function socialAll() { try { return JSON.parse(localStorage.getItem('cc-social')) || {}; } catch (e) { return {}; } }
+function socialSave(d) { try { localStorage.setItem('cc-social', JSON.stringify(d)); } catch (e) {} }
+function rec(d, name) { const k = name.toLowerCase(); if (!d[k]) d[k] = { friends: [], out: [], in: [] }; return d[k]; }
+function myKey() { const a = currentAccount(); return a ? a.name.toLowerCase() : null; }
+function displayName(k) { const a = accountsList().find(x => x.name.toLowerCase() === k); return a ? a.name : k; }
+function frUpdate(fn) { const d = socialAll(); fn(d); socialSave(d); }
+function frAccept(k) {
+  const me = myKey();
+  frUpdate(d => { const m = rec(d, me), t = rec(d, k); m.in = m.in.filter(x => x !== k); t.out = t.out.filter(x => x !== me); if (!m.friends.includes(k)) m.friends.push(k); if (!t.friends.includes(me)) t.friends.push(me); });
 }
+function frDecline(k) { const me = myKey(); frUpdate(d => { const m = rec(d, me), t = rec(d, k); m.in = m.in.filter(x => x !== k); t.out = t.out.filter(x => x !== me); }); }
+function frCancel(k) { const me = myKey(); frUpdate(d => { const m = rec(d, me), t = rec(d, k); m.out = m.out.filter(x => x !== k); t.in = t.in.filter(x => x !== me); }); }
 function frRow(name, sub, acts) {
   const row = document.createElement('div'); row.className = 'fr-item';
   const left = document.createElement('div');
@@ -4428,7 +4389,7 @@ function frRow(name, sub, acts) {
     acts.forEach(([label, fn, cls]) => {
       const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = label;
       if (cls) btn.className = cls;
-      btn.onclick = async () => { await fn(); renderFriends(); };
+      btn.onclick = () => { fn(); renderFriends(); };
       wrap.appendChild(btn);
     });
     row.appendChild(wrap);
@@ -4436,67 +4397,68 @@ function frRow(name, sub, acts) {
   return row;
 }
 let frOpen = null; // the friend whose drop-down is open
-function frFriend(list, f) {
-  const row = frRow(f.name, 'Friend', []);
+function frFriend(list, k) {
+  const row = frRow(displayName(k), 'Friend', []);
   row.classList.add('fr-tap');
-  if (frOpen === f.key) row.classList.add('open');
+  if (frOpen === k) row.classList.add('open');
   const drop = document.createElement('div');
-  drop.className = 'fr-drop'; drop.hidden = frOpen !== f.key;
+  drop.className = 'fr-drop'; drop.hidden = frOpen !== k;
   const msg = document.createElement('button'); msg.type = 'button'; msg.textContent = 'Messaging';
   const soon = document.createElement('small'); soon.hidden = true; soon.textContent = 'Messaging is coming soon.';
   msg.onclick = () => { soon.hidden = false; };
   const pf = document.createElement('button'); pf.type = 'button'; pf.textContent = 'Profile';
-  pf.onclick = () => openProfile(f.key, true, 'friends');
+  pf.onclick = () => openProfile(k, true, 'friends');
   drop.append(pf, msg, soon);
-  row.onclick = () => { frOpen = frOpen === f.key ? null : f.key; renderFriends(); };
+  row.onclick = () => { frOpen = frOpen === k ? null : k; renderFriends(); };
   list.append(row, drop);
 }
 function frEmpty(text) { const p = document.createElement('p'); p.className = 'fr-empty'; p.textContent = text; return p; }
-async function frAct(action, key) {
-  const r = await accountApi(action, { token: tokenFor(ME.key), key });
-  if (r.error) setFrMsg(r.message);
+function setFrMsg(err, ok) {
+  $('frErr').textContent = err || ''; $('frErr').hidden = !err;
+  $('frOk').textContent = ok || ''; $('frOk').hidden = !ok;
 }
-async function renderFriends() {
+function renderFriends() {
+  const me = currentAccount();
+  const d = socialAll();
+  const mine = me ? rec(d, me.name) : null;
+  $('frName').disabled = !me; $('frAdd').disabled = !me;
+  $('frName').placeholder = me ? 'Username' : 'Create an account to add friends';
   const pend = $('frPending'), list = $('frList');
-  $('frName').disabled = !ME; $('frAdd').disabled = !ME;
-  $('frName').placeholder = ME ? 'Username' : 'Create an account to add friends';
   pend.innerHTML = ''; list.innerHTML = '';
-  if (!ME) {
-    const pending = sessionPending();
-    pend.appendChild(frEmpty(pending ? 'Could not reach the account server.' : 'Create an account to see requests.'));
-    list.appendChild(frEmpty(pending ? 'Could not reach the account server.' : 'Create an account to add friends.'));
+  if (!me) {
+    pend.appendChild(frEmpty('Create an account to see requests.'));
+    list.appendChild(frEmpty('Create an account to add friends.'));
     return;
   }
-  const r = await accountApi('social', { token: tokenFor(ME.key) });
-  pend.innerHTML = ''; list.innerHTML = '';
-  if (r.error) {
-    setFrMsg(r.message);
-    pend.appendChild(frEmpty('Could not load requests.'));
-    list.appendChild(frEmpty('Could not load friends.'));
-    return;
-  }
-  if (!r.in.length && !r.out.length) pend.appendChild(frEmpty('No pending requests.'));
-  r.in.forEach(f => pend.appendChild(frRow(f.name, 'Wants to be your friend', [['Accept', () => frAct('friend_accept', f.key), 'pri'], ['Decline', () => frAct('friend_decline', f.key)]])));
-  r.out.forEach(f => pend.appendChild(frRow(f.name, 'Pending', [['Cancel', () => frAct('friend_cancel', f.key)]])));
-  if (!r.friends.length) list.appendChild(frEmpty('No friends yet.'));
-  r.friends.forEach(f => frFriend(list, f));
+  if (!mine.in.length && !mine.out.length) pend.appendChild(frEmpty('No pending requests.'));
+  mine.in.forEach(k => pend.appendChild(frRow(displayName(k), 'Wants to be your friend', [['Accept', () => frAccept(k), 'pri'], ['Decline', () => frDecline(k)]])));
+  mine.out.forEach(k => pend.appendChild(frRow(displayName(k), 'Pending', [['Cancel', () => frCancel(k)]])));
+  if (!mine.friends.length) list.appendChild(frEmpty('No friends yet.'));
+  mine.friends.forEach(k => frFriend(list, k));
 }
-$('frForm').onsubmit = async e => {
+$('frForm').onsubmit = e => {
   e.preventDefault();
-  if (!ME) return setFrMsg(sessionPending() ? 'Could not reach the account server.' : 'Create an account to add friends.');
-  const name = $('frName').value.trim();
-  if (!name) return setFrMsg('Type a username.');
-  const r = await accountApi('friend_request', { token: tokenFor(ME.key), name });
-  if (r.error) return setFrMsg(r.message);
+  const me = currentAccount();
+  if (!me) return setFrMsg('Create an account to add friends.');
+  const t = $('frName').value.trim().toLowerCase();
+  if (!t) return setFrMsg('Type a username.');
+  if (t === me.name.toLowerCase()) return setFrMsg('That is you.');
+  if (!accountsList().some(a => a.name.toLowerCase() === t)) return setFrMsg('User does not exist');
+  const m = rec(socialAll(), me.name);
+  if (m.friends.includes(t)) return setFrMsg('', 'You are already friends.');
+  if (m.out.includes(t)) return setFrMsg('', 'Request already pending.');
+  if (m.in.includes(t)) { frAccept(t); $('frName').value = ''; renderFriends(); return setFrMsg('', 'You are now friends.'); }
+  const me2 = me.name.toLowerCase();
+  frUpdate(d => { rec(d, me2).out.push(t); rec(d, t).in.push(me2); });
   $('frName').value = '';
-  setFrMsg('', r.message);
   renderFriends();
+  setFrMsg('', 'Friend request sent to ' + displayName(t) + '.');
 };
 $('frBack').onclick = () => { $('friends').hidden = true; $('home').hidden = false; };
 $('menuFriends').onclick = () => { menuDrop.hidden = true; $('home').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
 
 // Profile screen (TikTok style): photo, name, status, bio, friends, and a username that changes once every 30 days.
-const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/;
+const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/; // DAY_MS is defined above
 let prKey = null, prViewOnly = false, prPhoto = null, prLetter = '', prFrom = 'home', prEditing = false;
 function setProfMsg(err, ok) {
   $('prErr').textContent = err || ''; $('prErr').hidden = !err;
@@ -4507,6 +4469,7 @@ function showProfEdit(on) {
   $('pvView').hidden = on;
   $('prEdit').hidden = !on;
 }
+function accountOf(k) { return accountsList().find(x => x.name.toLowerCase() === k) || null; }
 function unameLockedUntil(a) { return a.unameAt ? a.unameAt + UNAME_WAIT : 0; }
 function unameLocked(a) { return unameLockedUntil(a) > Date.now(); }
 function shortDate(t) { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
@@ -4517,6 +4480,7 @@ function paintPhoto() {
     $(letter).textContent = prPhoto ? '' : prLetter;
   }
 }
+function friendCount(k) { const m = socialAll()[k]; return m ? m.friends.length : 0; }
 function fillForm(a) {
   $('prName').value = a.display || '';
   $('prUsername').value = a.name;
@@ -4533,7 +4497,7 @@ function fillForm(a) {
   paintPhoto();
 }
 function paintView() {
-  const a = prAcc;
+  const a = accountOf(prKey);
   if (!a) return;
   const mine = !prViewOnly, st = a.status || '', bio = a.bio || '';
   $('pvHandle').textContent = '@' + a.name;
@@ -4545,16 +4509,15 @@ function paintView() {
   $('pvFriends').hidden = !mine;
   $('pvSettingsBtn').hidden = !mine;
   $('pvPhotoBtn').disabled = !mine;
-  $('pvFriendsN').textContent = a.friends || 0;
+  $('pvFriendsN').textContent = friendCount(prKey);
   $('pvJoined').textContent = a.made ? new Date(a.made).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '-';
   prLetter = a.name.charAt(0).toUpperCase();
   paintPhoto();
 }
-async function openProfile(k, viewOnly, from) {
-  const r = await accountApi('profile_get', { token: ME ? tokenFor(ME.key) : '', key: k });
-  if (r.error) return note(r.message);
-  prAcc = r.account;
-  prKey = prAcc.key; prViewOnly = !!viewOnly; prPhoto = prAcc.photo || null; prFrom = from || 'home';
+function openProfile(k, viewOnly, from) {
+  const a = accountOf(k);
+  if (!a) return;
+  prKey = a.name.toLowerCase(); prViewOnly = !!viewOnly; prPhoto = a.photo || null; prFrom = from || 'home';
   $('home').hidden = true; $('friends').hidden = true; $('accounts').hidden = true; $('settings').hidden = true;
   $('profile').hidden = false;
   setProfMsg('', '');
@@ -4563,37 +4526,57 @@ async function openProfile(k, viewOnly, from) {
   window.scrollTo(0, 0);
 }
 function openEdit(focusId) {
-  if (prViewOnly || !prAcc) return;
-  prPhoto = prAcc.photo || null;
-  fillForm(prAcc); setProfMsg('', '');
+  if (prViewOnly) return;
+  const a = accountOf(prKey);
+  if (!a) return;
+  prPhoto = a.photo || null;
+  fillForm(a); setProfMsg('', '');
   showProfEdit(true);
   if (focusId) $(focusId).focus();
 }
-async function saveProfile() {
-  if (!ME || !prAcc) return false;
-  const fields = {
-    display: $('prName').value.trim().slice(0, 30),
-    status: $('prStatus').value.trim().slice(0, 40),
-    bio: $('prBio').value.trim().slice(0, 160),
-  };
+// Changing the username on this phone: moves the account's friend records and the signed-in session to the new name.
+function renameOnPhone(from, to) {
+  const o = from.toLowerCase(), n = to.toLowerCase();
+  frUpdate(d => {
+    const swap = v => v === o ? n : v;
+    if (d[o]) { d[n] = d[o]; delete d[o]; }
+    for (const k of Object.keys(d)) {
+      for (const list of ['friends', 'in', 'out']) {
+        if (Array.isArray(d[k][list])) d[k][list] = d[k][list].map(swap);
+      }
+    }
+  });
+  if (saved(AU_SESSION) && saved(AU_SESSION).toLowerCase() === o) keep(AU_SESSION, to);
+}
+function saveProfile() {
+  const a = accountOf(prKey);
+  if (!a) return false;
+  const display = $('prName').value.trim().slice(0, 30);
+  const status = $('prStatus').value.trim().slice(0, 40);
+  const bio = $('prBio').value.trim().slice(0, 160);
   const want = $('prUsername').value.trim();
-  if (want !== prAcc.name && !unameLocked(prAcc)) {
+  const oldName = a.name;
+  const changing = !unameLocked(a) && want !== oldName;
+  if (changing) {
     if (!UNAME_RE.test(want)) { setProfMsg('Usernames use 3 to 24 letters, numbers, periods or underscores.', ''); return false; }
-    fields.username = want;
+    const wl = want.toLowerCase();
+    if (accountsList().some(x => x.name.toLowerCase() === wl && x.name.toLowerCase() !== oldName.toLowerCase())) {
+      setProfMsg('That username is taken.', ''); return false;
+    }
   }
-  const oldKey = ME.key;
-  const r = await accountApi('profile_save', { token: tokenFor(oldKey), fields });
-  if (r.error) { setProfMsg(r.message, ''); return false; }
-  prAcc = r.account; ME = r.account; prKey = prAcc.key;
-  if (prAcc.key !== oldKey) { renameToken(oldKey, prAcc.key); keep(AU_SESSION, prAcc.key); }
+  const now = Date.now();
+  const next = accountsList().map(x => x.name.toLowerCase() === prKey
+    ? { ...x, name: changing ? want : x.name, unameAt: changing ? now : x.unameAt, display, status, bio, photo: prPhoto }
+    : x);
+  try { saveAccounts(next); }
+  catch (e) { setProfMsg('Could not save your profile on this phone. Try a smaller photo.', ''); return false; }
+  if (changing) { renameOnPhone(oldName, want); prKey = want.toLowerCase(); }
   setProfMsg('', '');
   return true;
 }
-async function savePhotoOnly() {
-  if (!ME) return;
-  const r = await accountApi('profile_save', { token: tokenFor(ME.key), fields: { photo: prPhoto || '' } });
-  if (r.error) return note(r.message);
-  prAcc = r.account; ME = r.account;
+function savePhotoOnly() {
+  const next = accountsList().map(x => x.name.toLowerCase() === prKey ? { ...x, photo: prPhoto } : x);
+  try { saveAccounts(next); } catch (e) { note('Could not save that photo on this phone.'); }
 }
 function goBackFromProfile() {
   $('profile').hidden = true;
@@ -4608,7 +4591,7 @@ $('pvPhotoBtn').onclick = () => { if (!prViewOnly) $('prFile').click(); };
 $('pvFriends').onclick = () => { $('profile').hidden = true; $('friends').hidden = false; setFrMsg('', ''); frOpen = null; renderFriends(); window.scrollTo(0, 0); };
 $('pvSettingsBtn').onclick = () => { $('profile').hidden = true; paintAppearance(); renderCodeMgr(); $('settings').hidden = false; window.scrollTo(0, 0); };
 $('prBack').onclick = () => { showProfEdit(false); setProfMsg('', ''); paintView(); };
-$('prSave').onclick = async () => { if (await saveProfile()) { showProfEdit(false); paintView(); } };
+$('prSave').onclick = () => { if (saveProfile()) { showProfEdit(false); paintView(); } };
 $('prPhotoBtn').onclick = () => $('prFile').click();
 $('prPhotoChange').onclick = () => $('prFile').click();
 $('prFile').onchange = () => {
@@ -4633,27 +4616,18 @@ $('prFile').onchange = () => {
 };
 $('menuProfile').onclick = () => {
   menuDrop.hidden = true; menuBtn.setAttribute('aria-expanded', 'false');
-  if (!ME) { note('Sign in to an account to make a profile.'); return; }
-  openProfile(ME.key, false, 'home');
+  const k = myKey();
+  if (!k) { note('Sign in to an account to make a profile.'); return; }
+  openProfile(k, false, 'home');
 };
 
 $('auGuest').onclick = () => { $('guestConfirm').hidden = false; };
 $('guestNo').onclick = () => { $('guestConfirm').hidden = true; };
-$('guestYes').onclick = () => { $('guestConfirm').hidden = true; ME = null; enterApp(GUEST); };
-
-// Opens on Home right away. A phone that is signed in checks its sign-in with the server in the background.
-function startUp() {
-  const cur = saved(AU_SESSION);
-  if (cur === GUEST) { enterApp(GUEST); return; }
-  if (cur && !tokenFor(cur)) keep(AU_SESSION, '');
-  $('auth').hidden = true; $('home').hidden = false; renderRecent();
-  if (!cur || !tokenFor(cur)) return;
-  accountApi('me', { token: tokenFor(cur) }).then(r => {
-    if (r.account) { ME = r.account; return; }
-    if (r.error === 'signed_out') { forgetToken(cur); keep(AU_SESSION, ''); }
-  });
-}
-startUp();
+$('guestYes').onclick = () => { $('guestConfirm').hidden = true; enterApp(GUEST); };
+purgeDeleted();
+if (currentAccount() || saved(AU_SESSION) === GUEST) enterApp(saved(AU_SESSION));
+// No one is signed in: open on Home. Sign in later from the menu (Accounts).
+else { $('auth').hidden = true; $('home').hidden = false; renderRecent(); }
 $('sTitle').onclick = () => { if (curProject) openPMenu(curProject); };
 
 // Picking media
