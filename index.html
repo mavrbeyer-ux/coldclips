@@ -141,8 +141,8 @@ button:disabled{opacity:.35;cursor:default}
 #stage{position:relative;flex:1;min-height:0;margin:4px 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 #empty{text-align:center;color:var(--muted);padding:20px}
 #empty b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
-#vid,#vid2,#pimg{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto}
-#vid.off,#vid2.off{visibility:hidden}
+#vid,#vid2,#vid3,#vid4,#vid5,#pimg{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto}
+#vid.off,#vid2.off,#vid3.off,#vid4.off,#vid5.off{visibility:hidden}
 .transport{display:flex;align-items:center;gap:8px;padding:8px 14px}
 #time{flex:1;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .round{width:52px;height:52px;padding:0;background:var(--pri);color:var(--pri-ink);font-weight:700}
@@ -264,6 +264,12 @@ button:disabled{opacity:.35;cursor:default}
 @keyframes fxZoomIn{0%{transform:scale(.5)}70%,100%{transform:scale(1)}}
 @keyframes fxZoomOut{0%{transform:scale(1)}70%,100%{transform:scale(.5)}}
 @keyframes fxShake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.5px,0) rotate(4deg)}50%{transform:translate(-1.5px,0) rotate(-4deg)}75%{transform:translate(1px,0) rotate(2deg)}100%{transform:translate(0,0) rotate(0)}}
+#fxActs .fxPic{position:relative}
+#fxActs .fxOv{position:absolute;inset:0;pointer-events:none;border-radius:inherit}
+#fxActs .fxJump{flex:0 0 auto;align-self:center;height:26px;padding:0 10px;margin:0 3px;border-radius:13px;border:1px solid var(--line);background:var(--surface2);color:inherit;font-size:11px;font-weight:700;line-height:1;white-space:nowrap}
+.fxLayer{position:absolute;pointer-events:none;display:none}
+#fxLeak{mix-blend-mode:screen}
+#fxGrain{mix-blend-mode:overlay}
 @media (prefers-reduced-motion: reduce){#fxActs .fxPic svg{animation:none!important}}
 #transActs .fxTile{flex:0 0 74px;height:74px!important;min-height:74px!important;padding:6px 0!important;gap:5px}
 #transActs .fxPic{width:40px;height:40px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden}
@@ -329,6 +335,7 @@ button:disabled{opacity:.35;cursor:default}
 .tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .timelineWrap{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ruler{touch-action:none;display:flex;justify-content:space-between;padding:0 0 4px 50px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+#rulerEnd{margin-right:8px}
 #tl{margin:0;padding:6px 10px 10px;background:none;border:none;border-radius:0;touch-action:pan-x}
 /* The clip strip scrolls sideways; the track labels stay on the left */
 #tlScroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;position:relative;touch-action:pan-x}
@@ -887,7 +894,11 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <div id="empty"><b>Nothing here yet</b>Go back and tap New project to add media</div>
     <video id="vid" playsinline class="off"></video>
     <video id="vid2" playsinline class="off"></video>
+    <video id="vid3" playsinline class="off"></video>
+    <video id="vid4" playsinline class="off"></video>
+    <video id="vid5" playsinline class="off"></video>
     <img id="pimg" alt="" hidden>
+    <div id="fxOv" class="fxLayer"></div><div id="fxLeak" class="fxLayer"></div><div id="fxGrain" class="fxLayer"></div>
     <div id="ovWrap" hidden><img id="ovImg" alt=""><video id="ovVid" playsinline muted></video></div>
     <section class="panel ovFloat" id="p-overlay" hidden>
       <label class="ovAdd pick" id="ovPick"><span class="ovBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v10M7 12h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></span><span>Add overlay</span><input type="file" id="ovFile" accept="image/*,video/*,.mp4,.mov"></label>
@@ -1052,8 +1063,9 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 
 <script>
 const $ = id => document.getElementById(id);
-// Two video elements: the active one plays, the other preloads the next clip so cuts are seamless
-let vid = $('vid'), vidNext = $('vid2'), pimg = $('pimg'), tl = $('tl'), cards = $('cards'), head = $('head');
+// One video element plays; four hidden ones preload the next four clips so quick cuts are seamless
+const ALL_VIDS = ['vid', 'vid2', 'vid3', 'vid4', 'vid5'].map($);
+let vid = ALL_VIDS[0], hidden = ALL_VIDS.slice(1), pimg = $('pimg'), tl = $('tl'), cards = $('cards'), head = $('head');
 let clips = [], cur = 0, t = 0, imgT = 0, playing = false;
 let pending = null, playAfterLoad = false, scrubT = null, scrubF = null, stageDrag = null, dragging = false;
 // Timeline zoom: pixels per second (zoomed out, so more of the strip fits on screen and the rest scrolls), and the track label width
@@ -1092,7 +1104,7 @@ function setupPreviewSound() {
   if (!AC) return;
   try {
     const ctx = new AC();
-    for (const el of [vid, vidNext]) {
+    for (const el of ALL_VIDS) {
       const g = ctx.createGain();
       ctx.createMediaElementSource(el).connect(g).connect(ctx.destination);
       pvGain.set(el, g);
@@ -1110,7 +1122,7 @@ function ensurePreviewSound() {
 function applyPreviewVolume() {
   const c = clips[cur];
   const want = c ? Math.max(0, (c.vol ?? 100) / 100) : 1;
-  for (const el of [vid, vidNext]) {
+  for (const el of ALL_VIDS) {
     const level = el === vid ? want : 0;
     const g = pvGain.get(el);
     if (g) g.gain.value = level;
@@ -1119,7 +1131,7 @@ function applyPreviewVolume() {
 }
 function applyLook() {
   const c = clips[cur];
-  for (const el of [vid, vidNext, pimg]) {
+  for (const el of [...ALL_VIDS, pimg]) {
     el.style.filter = look(c);
     el.style.transform = c ? `rotate(${c.adj.r}deg)` : 'none';
   }
@@ -1130,7 +1142,7 @@ function applyLook() {
 // Each effect returns these values (the neutral values when it does not change one): a opacity, s size, sx width-only size (a negative
 // value mirrors), x and y offsets as shares of the frame width, r extra turn in degrees, bright brightness (1 = normal), blur as a share
 // of the frame width, hue colour turn in degrees.
-const NEUTRAL_FX = { a: 1, s: 1, x: 0, y: 0, r: 0, sx: 1, bright: 1, blur: 0, hue: 0 };
+const NEUTRAL_FX = { a: 1, s: 1, x: 0, y: 0, r: 0, sx: 1, bright: 1, blur: 0, hue: 0, sat: 1, con: 1, gray: 0, sep: 0, inv: 0, wht: 0, vig: 0, grain: 0, lines: 0, leak: 0, lx: 0, lc: 0, bars: 0 };
 // The part of a clip its effect covers, in clip seconds: { s: where it starts, l: how long }. A clip with no range set has its
 // effect over the whole clip. The range can be moved and resized on the Clip fx row, but it always stays inside the clip.
 function fxRangeOf(c) {
@@ -1158,8 +1170,66 @@ function clipEffect(c, off) {
   const ob = { anim: c.anim, start: 0, len: R.l };
   return { ...NEUTRAL_FX, a: ovAlpha(ob, o), s: ovScale(ob, o) };
 }
-// Ten more clip effects. Names and tile order are shared by the Animate screen and the Effects row.
-const NEW_FX_NAMES = [['bounce', 'Bounce in'], ['spin', 'Spin in'], ['pop', 'Pop'], ['flash', 'Flash'], ['blurBoth', 'Soft focus'], ['beat', 'Beat pulse'], ['swing', 'Swing'], ['drift', 'Drift zoom'], ['flip', 'Flip'], ['glitch', 'Glitch']];
+// Fifty more clip effects, in five groups: Color, Light, Frame, Motion and Retro. Each entry is [id, name, group, values].
+// The values use the channels of the ten effects above, plus these:
+// sat (saturation), con (contrast), gray (black and white), sep (sepia), inv (invert), wht (white flash over the frame),
+// vig (vignette), grain (film grain), lines (scanlines), leak (light leak; lx 0 top left or 1 top right, lc 0 warm or 1 cool),
+// bars (letterbox: the share of the frame's height covered at the top and at the bottom).
+const MORE_FX = [
+  ['vivid', 'Vivid', 'Color', () => ({ sat: 1.45, con: 1.12 })],
+  ['punchy', 'Punchy', 'Color', () => ({ sat: 1.2, con: 1.3, bright: 1.04 })],
+  ['muted', 'Muted', 'Color', () => ({ sat: 0.5, con: 0.95 })],
+  ['mono', 'Mono', 'Color', () => ({ gray: 1 })],
+  ['noir', 'Noir', 'Color', () => ({ gray: 1, con: 1.35, bright: 0.92 })],
+  ['sepia', 'Sepia', 'Color', () => ({ sep: 0.85 })],
+  ['vintage', 'Vintage', 'Color', () => ({ sep: 0.45, sat: 0.8, con: 0.92, bright: 1.05 })],
+  ['warm', 'Warm', 'Color', () => ({ sep: 0.22, sat: 1.18, hue: -6 })],
+  ['cool', 'Cool', 'Color', () => ({ hue: 14, sat: 0.92, bright: 1.03 })],
+  ['duotone', 'Duotone', 'Color', () => ({ sep: 1, sat: 3.2, hue: 170, con: 1.1 })],
+  ['flashWhite', 'Flash white', 'Light', (o, d) => ({ wht: 0.9 * Math.pow(1 - fxProg(o, Math.min(0.35, d)), 2) })],
+  ['pulse', 'Pulse', 'Light', o => ({ bright: 1 + 0.2 * Math.sin(2 * Math.PI * 1.5 * o) })],
+  ['blackIn', 'Black in', 'Light', (o, d) => ({ bright: fxProg(o, Math.min(0.5, d)) })],
+  ['blackOut', 'Black out', 'Light', (o, d) => ({ bright: clamp((d - o) / Math.min(0.5, d), 0, 1) })],
+  ['whiteOut', 'White out', 'Light', (o, d) => { const T = Math.min(0.5, d); return { wht: clamp((o - (d - T)) / T, 0, 1) }; }],
+  ['brighten', 'Brighten', 'Light', (o, d) => ({ bright: 1 + 0.35 * fxProg(o, d) })],
+  ['colorPop', 'Color pop', 'Light', (o, d) => ({ sat: 0.15 + 1.6 * fxEaseOut(fxProg(o, Math.min(1, d))) })],
+  ['glow', 'Glow', 'Light', () => ({ bright: 1.15, con: 0.92, blur: 0.0025 })],
+  ['dreamy', 'Dreamy', 'Light', () => ({ blur: 0.0035, bright: 1.08, sat: 1.15 })],
+  ['faded', 'Faded', 'Light', () => ({ con: 0.78, bright: 1.12, sat: 0.8 })],
+  ['vignette', 'Vignette', 'Frame', () => ({ vig: 0.7 })],
+  ['leak', 'Light leak', 'Frame', (o, d) => ({ leak: 0.6 - 0.25 * fxProg(o, d) })],
+  ['flare', 'Lens flare', 'Frame', o => ({ leak: 0.5 + 0.2 * Math.sin(2 * Math.PI * 0.8 * o), lx: 1, lc: 1 })],
+  ['letterbox', 'Letterbox', 'Frame', () => ({ bars: 0.11 })],
+  ['letterboxIn', 'Letterbox in', 'Frame', (o, d) => ({ bars: 0.11 * fxEaseOut(fxProg(o, Math.min(0.4, d))) })],
+  ['cinematic', 'Cinematic', 'Frame', () => ({ sat: 1.1, con: 1.12, sep: 0.12, hue: -4, vig: 0.25, bars: 0.08 })],
+  ['neon', 'Neon', 'Frame', () => ({ sat: 2.1, con: 1.4, bright: 0.9, hue: 25 })],
+  ['night', 'Night', 'Frame', () => ({ bright: 0.72, con: 1.1, sat: 0.9, vig: 0.35 })],
+  ['invert', 'Invert', 'Frame', () => ({ inv: 1 })],
+  ['hueShift', 'Hue shift', 'Frame', (o, d) => ({ hue: 360 * fxProg(o, d) })],
+  ['kenBurns', 'Ken Burns', 'Motion', (o, d) => { const k = fxProg(o, d); return { s: 1 + 0.12 * k, x: -0.03 * k }; }],
+  ['slideL', 'Slide left', 'Motion', (o, d) => ({ x: -1.05 * (1 - fxEaseOut(fxProg(o, Math.min(0.35, d)))) })],
+  ['slideR', 'Slide right', 'Motion', (o, d) => ({ x: 1.05 * (1 - fxEaseOut(fxProg(o, Math.min(0.35, d)))) })],
+  ['whip', 'Whip pan', 'Motion', (o, d) => { const u = fxProg(o, Math.min(0.3, d)); return { x: -0.35 * (1 - fxEaseOut(u)), blur: 0.025 * Math.sin(Math.PI * u) }; }],
+  ['wobble', 'Wobble', 'Motion', (o, d) => { const env = clamp(o / 0.2, 0, 1) * clamp((d - o) / 0.2, 0, 1); return { r: 5 * env * Math.sin(2 * Math.PI * 1.6 * o) }; }],
+  ['tilt', 'Tilt', 'Motion', (o, d) => ({ r: 4 * fxEaseOut(fxProg(o, Math.min(0.5, d))) })],
+  ['breathe', 'Breathe', 'Motion', o => ({ s: 1 + 0.035 * Math.sin(2 * Math.PI * o / 1.5) })],
+  ['heartbeat', 'Heartbeat', 'Motion', o => { const ph = o % 0.9, b = Math.exp(-ph * 14) + 0.6 * Math.exp(-Math.pow((ph - 0.22) * 18, 2)); return { s: 1 + 0.05 * Math.min(b, 1.6) }; }],
+  ['mirror', 'Mirror', 'Motion', () => ({ sx: -1 })],
+  ['jumpZoom', 'Jump zoom', 'Motion', o => { const k = clamp(1 - o / 0.25, 0, 1); return { s: 1 + 0.2 * k * k, blur: 0.012 * k }; }],
+  ['jitter', 'Jitter', 'Retro', o => { const n = Math.floor(o * 25); return { x: (fxNoise(n) - 0.5) * 0.02, y: (fxNoise(n + 50) - 0.5) * 0.02 }; }],
+  ['scanlines', 'Scanlines', 'Retro', () => ({ lines: 0.35 })],
+  ['vhs', 'VHS', 'Retro', o => ({ lines: 0.3, grain: 0.22, sat: 1.25, con: 1.05, blur: 0.0015, bright: 1.04, hue: 3 * Math.sin(2 * Math.PI * 2 * o) })],
+  ['filmGrain', 'Film grain', 'Retro', () => ({ grain: 0.4 })],
+  ['oldFilm', 'Old film', 'Retro', o => ({ sep: 0.6, sat: 0.7, grain: 0.35, vig: 0.3, bright: 0.95 + 0.06 * fxNoise(Math.floor(o * 12)) })],
+  ['static', 'Static', 'Retro', o => ({ grain: fxNoise(Math.floor(o * 20)) > 0.5 ? 0.6 : 0.15, lines: 0.15 })],
+  ['stutter', 'Stutter', 'Retro', o => ({ x: Math.floor(o * 8) % 4 === 0 ? 0.03 : 0 })],
+  ['invertFlash', 'Invert flash', 'Retro', o => ({ inv: o < 0.12 ? 1 : 0 })],
+  ['blurIn', 'Blur in', 'Retro', (o, d) => ({ blur: 0.03 * (1 - fxProg(o, Math.min(0.5, d))) })],
+  ['hueFlicker', 'Hue flicker', 'Retro', o => ({ hue: 25 * Math.sin(2 * Math.PI * 1.2 * o) })],
+];
+const MORE_BY_ID = new Map(MORE_FX.map(e => [e[0], e]));
+// The ten effects above, then the fifty. Names and tile order are shared by the Animate screen and the Effects row.
+const NEW_FX_NAMES = [['bounce', 'Bounce in'], ['spin', 'Spin in'], ['pop', 'Pop'], ['flash', 'Flash'], ['blurBoth', 'Soft focus'], ['beat', 'Beat pulse'], ['swing', 'Swing'], ['drift', 'Drift zoom'], ['flip', 'Flip'], ['glitch', 'Glitch'], ...MORE_FX.map(e => [e[0], e[1]])];
 const NEW_FX = NEW_FX_NAMES.map(([id]) => id);
 // A fixed, repeatable pattern of numbers from 0 to 1, so glitches look random but play the same every time
 const fxNoise = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -1209,6 +1279,8 @@ function newFx(kind, off, d) {
       return { x: (h2 - 0.5) * 0.12 * burst, hue: 90 * h2 * burst };
     }
   }
+  const m = MORE_BY_ID.get(kind);
+  if (m) return m[3](off, d);
   return {};
 }
 // The extra filter for the effects above (brightness, colour turn, blur). W is the frame's width in pixels, so blur looks the same
@@ -1216,9 +1288,101 @@ function newFx(kind, off, d) {
 function fxFilter(fx, W) {
   let f = '';
   if (fx.bright !== 1) f += ` brightness(${(fx.bright * 100).toFixed(1)}%)`;
+  if (fx.con !== 1) f += ` contrast(${(fx.con * 100).toFixed(1)}%)`;
+  if (fx.sat !== 1) f += ` saturate(${(fx.sat * 100).toFixed(1)}%)`;
+  if (fx.gray > 0) f += ` grayscale(${(fx.gray * 100).toFixed(1)}%)`;
+  if (fx.sep > 0) f += ` sepia(${(fx.sep * 100).toFixed(1)}%)`;
+  if (fx.inv > 0) f += ` invert(${(fx.inv * 100).toFixed(1)}%)`;
   if (fx.hue) f += ` hue-rotate(${fx.hue.toFixed(1)}deg)`;
   if (fx.blur > 0) f += ` blur(${(fx.blur * W).toFixed(2)}px)`;
   return f;
+}
+// Frame overlays: the white flash, letterbox bars, scanlines, vignette, light leak and film grain. They sit over the picture's own
+// frame on the preview, and the export draws the same layers on its canvas, so the two match.
+const GRAIN_TILE = 0.12; // one grain dot is 12% of the frame's width
+const GRAIN_URL = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feColorMatrix type='matrix' values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")`;
+// The layers that sit over the picture (not the light leak, which is blended separately)
+function fxLayers(fx, W) {
+  const out = [];
+  if (fx.wht > 0) { const a = fx.wht.toFixed(3); out.push(`linear-gradient(rgba(255,255,255,${a}),rgba(255,255,255,${a}))`); }
+  if (fx.bars > 0) { const b = (fx.bars * 100).toFixed(2), e = (100 - fx.bars * 100).toFixed(2); out.push(`linear-gradient(#000 ${b}%,rgba(0,0,0,0) ${b}%,rgba(0,0,0,0) ${e}%,#000 ${e}%)`); }
+  if (fx.lines > 0) { const p = Math.max(2, W * 0.008), h = p / 2, a = fx.lines.toFixed(3); out.push(`repeating-linear-gradient(rgba(0,0,0,${a}) 0px,rgba(0,0,0,${a}) ${h.toFixed(2)}px,rgba(0,0,0,0) ${h.toFixed(2)}px,rgba(0,0,0,0) ${p.toFixed(2)}px)`); }
+  if (fx.vig > 0) out.push(`radial-gradient(ellipse farthest-corner at center,rgba(0,0,0,0) 40%,rgba(0,0,0,${fx.vig.toFixed(3)}) 100%)`);
+  return out;
+}
+function leakCss(fx) {
+  const col = fx.lc ? '170,200,255' : '255,150,60';
+  return `radial-gradient(circle farthest-corner at ${fx.lx ? 100 : 0}% 0%,rgba(${col},${fx.leak.toFixed(3)}) 0%,rgba(${col},0) 60%)`;
+}
+// Where the picture sits on the stage (its layout box, turned as the clip is turned)
+function picBox() {
+  const c = clips[cur], el = c && c.type === 'image' ? pimg : vid;
+  if (!el || !el.offsetWidth) return { x: 0, y: 0, w: stage.clientWidth, h: stage.clientHeight };
+  let w = el.offsetWidth, h = el.offsetHeight;
+  if (c && c.adj.r % 180 === 90) [w, h] = [h, w];
+  return { x: el.offsetLeft + el.offsetWidth / 2 - w / 2, y: el.offsetTop + el.offsetHeight / 2 - h / 2, w, h };
+}
+function placeLayer(el, b) { el.style.left = b.x + 'px'; el.style.top = b.y + 'px'; el.style.width = b.w + 'px'; el.style.height = b.h + 'px'; }
+let frameFxKey = '';
+function paintFrameFx(fx) {
+  const ov = $('fxOv'), lk = $('fxLeak'), gr = $('fxGrain');
+  const box = picBox();
+  const layers = fxLayers(fx, box.w).join(',');
+  const leak = fx.leak > 0 ? leakCss(fx) : '';
+  const grain = fx.grain > 0;
+  const key = [layers, leak, grain, box.x, box.y, box.w, box.h].join('|');
+  if (key !== frameFxKey) {
+    frameFxKey = key;
+    ov.style.display = layers ? 'block' : 'none'; ov.style.background = layers; placeLayer(ov, box);
+    lk.style.display = leak ? 'block' : 'none'; lk.style.background = leak; placeLayer(lk, box);
+    gr.style.display = grain ? 'block' : 'none'; placeLayer(gr, box);
+    gr.style.backgroundSize = (GRAIN_TILE * box.w).toFixed(1) + 'px';
+  }
+  if (grain) { // the grain moves every frame, so it does not sit still
+    gr.style.opacity = fx.grain.toFixed(3);
+    gr.style.backgroundPosition = (Math.random() * GRAIN_TILE * box.w).toFixed(1) + 'px ' + (Math.random() * GRAIN_TILE * box.w).toFixed(1) + 'px';
+  }
+}
+// The export's copy of the same layers, drawn on its canvas (W and H are the frame's size in pixels)
+let noiseCv = null;
+function makeNoise() {
+  noiseCv = document.createElement('canvas'); noiseCv.width = noiseCv.height = 128;
+  const g = noiseCv.getContext('2d'), im = g.createImageData(128, 128);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+function drawFrameFx(ctx, fx, W, H) {
+  if (fx.vig > 0) {
+    const R = W / 2 * Math.SQRT2;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(1, H / W);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.4, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${fx.vig})`);
+    ctx.fillStyle = g; ctx.fillRect(-R, -R, 2 * R, 2 * R); ctx.restore();
+  }
+  if (fx.lines > 0) {
+    const p = Math.max(2, W * 0.008), h = p / 2;
+    ctx.save(); ctx.fillStyle = `rgba(0,0,0,${fx.lines})`;
+    for (let y = 0; y < H; y += p) ctx.fillRect(0, y, W, h);
+    ctx.restore();
+  }
+  if (fx.bars > 0) { const h = fx.bars * H; ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); ctx.restore(); }
+  if (fx.wht > 0) { ctx.save(); ctx.fillStyle = `rgba(255,255,255,${fx.wht})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  if (fx.leak > 0) {
+    const cx = fx.lx ? W : 0, col = fx.lc ? '170,200,255' : '255,150,60';
+    const g = ctx.createRadialGradient(cx, 0, 0, cx, 0, Math.hypot(W, H));
+    g.addColorStop(0, `rgba(${col},${fx.leak})`); g.addColorStop(0.6, `rgba(${col},0)`);
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  if (fx.grain > 0) {
+    if (!noiseCv) makeNoise();
+    const sc = W * GRAIN_TILE / 128, ox = Math.random() * 128 * sc, oy = Math.random() * 128 * sc;
+    ctx.save();
+    ctx.globalAlpha = fx.grain; ctx.globalCompositeOperation = 'overlay';
+    ctx.fillStyle = ctx.createPattern(noiseCv, 'repeat');
+    ctx.translate(ox, oy); ctx.scale(sc, sc);
+    ctx.fillRect(-ox / sc - 64, -oy / sc - 64, W / sc + 128, H / sc + 128);
+    ctx.restore();
+  }
 }
 // Smooth velocity: the picture glides in from 12% to the left, rests, then glides out to 12% to the right.
 // Each glide eases to a stop at both ends, so the speed rises and falls smoothly. Shares of the frame width.
@@ -1263,14 +1427,15 @@ function transFx(i, local) {
 }
 function applyClipEffect() {
   const c = clips[cur];
-  if (!c) return;
+  if (!c) { paintFrameFx(NEUTRAL_FX); return; }
   const local = clamp(t - startOf(cur), 0, dur(c));
   const fx = clipEffect(c, local), tr = transFx(cur, local), kv = kfAt(c, local);
   const s = fx.s * tr.s * kv.s, sx = s * fx.sx;
   const W = stage.clientWidth;
   const tf = (tr.x ? `translateX(${tr.x.toFixed(2)}%) ` : '') + `translate(${((tr.jx + kv.x + fx.x) * W).toFixed(2)}px, ${((tr.jy + kv.y + fx.y) * W).toFixed(2)}px) ` + shakeCss() + `rotate(${(c.adj.r + kv.r + fx.r).toFixed(2)}deg)` + (s !== 1 || fx.sx !== 1 ? ` scale(${sx.toFixed(4)}, ${s.toFixed(4)})` : '');
   const filt = (look(c) + fxFilter(fx, W)).trim();
-  for (const el of [vid, vidNext, pimg]) { el.style.opacity = fx.a * tr.a; el.style.transform = tf; el.style.filter = filt; }
+  for (const el of [...ALL_VIDS, pimg]) { el.style.opacity = fx.a * tr.a; el.style.transform = tf; el.style.filter = filt; }
+  paintFrameFx(fx);
 }
 // Keyframes: the picture's place (x and y, as fractions of the frame's width), its size (s, 1 = normal) and its extra turn (r, degrees).
 // c.kf = [{ t, x, y, s, r }], sorted by t, where t is seconds into the clip on the timeline (after speed). Between two keys the
@@ -1327,6 +1492,7 @@ function loadClip(i) {
   if (c.type === 'image') {
     vid.pause(); showVideo(vid, false); pimg.hidden = false;
     if (pimg.dataset.id !== c.id) { pimg.src = c.url; pimg.dataset.id = c.id; }
+    preloadNext(); // the video after a photo starts loading while the photo shows
     return false;
   }
   pimg.hidden = true; showVideo(vid, true);
@@ -1372,31 +1538,72 @@ function seek(s, fast) {
     acc += L;
   }
 }
-// Listen on both video elements; each handler ignores the one that is not active
-function onVid(type, fn) { vid.addEventListener(type, fn); vidNext.addEventListener(type, fn); }
-// Load the next clip into the hidden element so the cut has no wait
-function preloadNext() { preloadClip(clips[cur + 1]); }
-function preloadClip(nx) {
-  if (!nx || nx.type !== 'video' || vidNext.dataset.id === nx.id) return;
-  vidNext.dataset.id = nx.id;
-  vidNext.muted = true;
-  vidNext.playbackRate = spd(nx);
-  vidNext.addEventListener('loadedmetadata', () => { vidNext.currentTime = nx.in; }, { once: true });
-  vidNext.src = nx.url;
+// Listen on all five video elements; each handler ignores the ones that are not the picture on screen
+function onVid(type, fn) { for (const el of ALL_VIDS) el.addEventListener(type, fn); }
+// The four hidden elements load the next four video clips ahead of time, so a quick cut finds its clip ready.
+// Loading a clip can take longer than a very short clip lasts, so the lookahead has to cover several clips.
+const UPCOMING = 4;
+// The next video clips in order (photos need no loading), up to UPCOMING of them
+function upcomingClips() {
+  const out = [];
+  for (let k = cur + 1; k < clips.length && out.length < UPCOMING; k++) if (clips[k].type === 'video') out.push(clips[k]);
+  return out;
+}
+// Point a hidden element at a clip. If it already has that file, only the start point moves: nothing is loaded again.
+function preloadInto(el, nx) {
+  if (!nx || el.dataset.id === nx.id) return;
+  el.dataset.id = nx.id;
+  el.muted = true;
+  el.playbackRate = spd(nx);
+  const place = () => { if (el.dataset.id === nx.id) el.currentTime = nx.in; };
+  if (el.getAttribute('src') === nx.url) { // compares the element's actual file, so a copy of it can never go stale
+    if (el.readyState >= 1) place(); else el.addEventListener('loadedmetadata', place, { once: true });
+    return;
+  }
+  el.addEventListener('loadedmetadata', place, { once: true });
+  el.src = nx.url;
+}
+let warmPics = new Map(); // the next photos, decoded ahead so each appears the moment its cut lands
+function warmPhoto(c) {
+  if (warmPics.has(c.id)) return;
+  if (warmPics.size >= 4) warmPics.delete(warmPics.keys().next().value);
+  const im = new Image(); im.src = c.url; warmPics.set(c.id, im);
+}
+// Keep the upcoming clips loading. A clip already in a hidden element stays there; the rest load into elements that hold nothing needed.
+function preloadNext() {
+  const want = upcomingClips();
+  clips.slice(cur + 1, cur + 1 + UPCOMING).forEach(c => { if (c && c.type === 'image') warmPhoto(c); });
+  const needed = new Set(want.filter(Boolean).map(c => c.id));
+  const free = hidden.filter(el => !needed.has(el.dataset.id));
+  for (const c of want) {
+    if (!c || hidden.some(el => el.dataset.id === c.id)) continue;
+    const el = free.shift();
+    if (el) preloadInto(el, c);
+  }
 }
 // Move the highlight to the clip now playing (no rebuild, so a cut never waits on the page)
 function markOn() {
   [...cards.querySelectorAll(':scope > .card')].forEach((el, k) => el.classList.toggle('on', k === cur));
 }
-// A cut to the next clip. The next clip is shown only once it is playing and drawing at the right place, so the picture
-// never goes blank. Until then the last picture of the clip that ended holds, and the timeline keeps moving.
-let pendingCut = null; // { i, since, phase, started, frame, playedAt }
+// A cut to the next clip. The next clip is shown as soon as it is loaded and at the right place, so the picture
+// never goes blank and never waits on a timer. Until it is ready the last picture of the clip that ended holds.
+let pendingCut = null; // { i, el, since, phase, started, frame, playedAt }
+// The hidden element that holds clip c. If none does yet, load it into one that is not needed for the upcoming clips.
+function prepareEl(c) {
+  let el = hidden.find(x => x.dataset.id === c.id);
+  if (!el) {
+    const up = upcomingClips().filter(Boolean).map(x => x.id);
+    el = hidden.find(x => !up.includes(x.dataset.id)) || hidden[hidden.length - 1];
+    preloadInto(el, c);
+  }
+  return el;
+}
 function goTo(i, off, play) {
   const nx = clips[i];
   if (play && nx.type === 'video') {
-    preloadClip(nx); // no-op when this clip is already loaded or loading
-    vid.pause();     // stop at the end of the clip: no frames past its out point
-    pendingCut = { i, since: performance.now(), phase: 'wait', started: false, frame: false, playedAt: 0 };
+    const el = prepareEl(nx); // no-op when this clip is already loaded or loading
+    vid.pause();              // stop at the end of the clip: no frames past its out point
+    pendingCut = { i, el, since: performance.now(), phase: 'wait', started: false, frame: false, playedAt: 0 };
     t = startOf(i) + off;
     return;
   }
@@ -1405,51 +1612,53 @@ function goTo(i, off, play) {
 }
 function abortCut() {
   if (!pendingCut) return;
+  const el = pendingCut.el;
   pendingCut = null;
-  vidNext.pause();
+  el.pause();
 }
 // Each frame while a cut waits
 function advanceCut(dt) {
-  const pc = pendingCut, i = pc.i, n = clips[i];
+  const pc = pendingCut, i = pc.i, n = clips[i], el = pc.el;
   const off = clamp(t - startOf(i), 0, dur(n));
   t = Math.min(t + dt, startOf(i) + dur(n));
   if (performance.now() - pc.since > 3000) { abortCut(); hardCut(i, off, true); return; } // too slow: load it the plain way
-  const ready = vidNext.dataset.id === n.id && vidNext.readyState >= 2 && !vidNext.seeking;
+  const ready = el.dataset.id === n.id && el.readyState >= 2 && !el.seeking;
   if (pc.phase === 'wait' && ready) {
     // Bring the next clip to where the timeline is now, while it is still hidden
     const want = n.in + off * spd(n);
-    if (Math.abs(vidNext.currentTime - want) > 0.04) { vidNext.currentTime = want; pc.phase = 'seek'; }
+    if (Math.abs(el.currentTime - want) > 0.04) { el.currentTime = want; pc.phase = 'seek'; }
     else pc.phase = 'play';
   } else if (pc.phase === 'seek' && ready) pc.phase = 'play';
-  if (pc.phase === 'play' && !pc.started) {
-    pc.started = true; pc.playedAt = performance.now();
-    if (vidNext.requestVideoFrameCallback) vidNext.requestVideoFrameCallback(() => { pc.frame = true; });
-    vidNext.play().catch(() => {});
+  // Ready and at the right frame: show it at once. The frame is already decoded, so there is nothing to wait for.
+  if (pc.phase === 'play' && ready) {
+    el.play().catch(() => {});
+    revealNext(i, el);
   }
-  if (pc.phase === 'play' && ready && (pc.frame || performance.now() - pc.playedAt > 250)) revealNext(i);
 }
-// Show the next clip now that it is drawing; the old picture is hidden only at this moment
-function revealNext(i) {
+// Show the next clip now: its element becomes the picture, and the old picture's element becomes a hidden one
+function revealNext(i, el) {
   const old = vid;
   pendingCut = null;
   old.pause(); old.muted = true; showVideo(old, false);
-  vid = vidNext; vidNext = old;
-  vid.muted = false; showVideo(vid, true); pimg.hidden = true;
+  hidden = hidden.filter(x => x !== el).concat(old);
+  vid = el; vid.muted = false; showVideo(vid, true); pimg.hidden = true;
   cur = i;
   applyLook();
   vid.playbackRate = spd(clips[i]);
-  preloadNext();
+  preloadNext(); // keep the upcoming clips loading
   markOn();
 }
-// On iPhone a video loads only after a tap: start the next clip muted once, then stop it where it is
+// On iPhone a video loads only after a tap: start the hidden clips muted once, then stop them where they are
 function unlockNext() {
-  const idx = cur + 1, nx = clips[idx];
-  if (!nx || nx.type !== 'video') return;
-  preloadClip(nx);
-  const el = vidNext, id = nx.id;
-  el.play().then(() => {
-    if (!(pendingCut && pendingCut.i === idx) && el.dataset.id === id && el !== vid) { el.pause(); el.currentTime = nx.in; }
-  }).catch(() => {});
+  preloadNext();
+  for (const el of hidden) {
+    const nx = clips.find(c => c.id === el.dataset.id);
+    if (!nx || nx.type !== 'video') continue;
+    const id = nx.id;
+    el.play().then(() => {
+      if (!(pendingCut && pendingCut.el === el) && el.dataset.id === id && el !== vid) { el.pause(); el.currentTime = nx.in; }
+    }).catch(() => {});
+  }
 }
 // A plain load of the clip into the picture (used for photos, and when a cut has waited too long)
 function hardCut(i, off, play) {
@@ -1522,14 +1731,13 @@ function drawHead() {
   const tr = tl.getBoundingClientRect(), cr = cards.getBoundingClientRect();
   const cs = getComputedStyle(cards);
   const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
-  // The clips fill the strip exactly between its padding edges, so the playhead covers that same width
+  // Time maps to the clips at the same scale they are drawn (TL_PX per second), so the playhead sits on the cut points
   const x0 = cr.left + cards.clientLeft + padL;
-  const w = cards.clientWidth - padL - padR;
   const home = tr.left + tl.clientLeft; // the playhead's left edge is the timeline's padding edge
-  head.style.transform = `translateX(${x0 - home + (clamp(t, 0, T) / T) * w - 1}px)`; // -1 centres the 2px line on the spot
+  head.style.transform = `translateX(${x0 - home + clamp(t, 0, T) * TL_PX - 1}px)`; // -1 centres the 2px line on the spot
   // Only the part of the strip on screen shows the playhead and sets the progress bar's width
   const sr = tlScroll.getBoundingClientRect(), vx = sr.left + TL_LABEL_W;
-  const hx = x0 + (clamp(t, 0, T) / T) * w;
+  const hx = x0 + clamp(t, 0, T) * TL_PX;
   head.style.visibility = hx < vx || hx > sr.right ? 'hidden' : '';
   alignProg(vx, sr.right - vx);
 }
@@ -1620,7 +1828,7 @@ requestAnimationFrame(tick);
 // Timeline sizing: the strip is TL_PX pixels per second and at least as wide as the screen; its rows match that width
 function sizeTimeline() {
   const avail = Math.max(0, tlScroll.clientWidth - TL_LABEL_W);
-  const W = Math.max(avail, Math.ceil(total() * TL_PX) + 8); // a little room so the last cut's button is never cut off
+  const W = clips.length ? Math.ceil(total() * TL_PX) + 8 : avail; // the clips' own length, plus room for the last cut's button
   const fixed = '0 0 ' + W + 'px';
   cards.style.flex = fixed;
   ['ovRow', 'shakeRow', 'audioRow', 'fxRow'].forEach(id => $(id).style.flex = fixed);
@@ -1631,7 +1839,7 @@ window.addEventListener('resize', () => { sizeTimeline(); drawHead(); });
 function followHead() {
   if (!clips.length) return;
   const T = total() || 1, cr = cards.getBoundingClientRect(), sr = tlScroll.getBoundingClientRect();
-  const hx = cr.left + (clamp(t, 0, T) / T) * cr.width;
+  const hx = cr.left + clamp(t, 0, T) * TL_PX;
   const lo = sr.left + TL_LABEL_W + 24, hi = sr.right - 24;
   if (hx > hi) tlScroll.scrollLeft += hx - hi;
   else if (hx < lo) tlScroll.scrollLeft -= lo - hx;
@@ -1647,7 +1855,7 @@ function selectCard(cd) {
 // Scrubbing: drag the playhead's knob or the ruler above the strip. Position is measured against the whole strip, so it works while scrolled.
 function scrubTo(clientX) {
   const r = cards.getBoundingClientRect();
-  scrubF = clamp((clientX - r.left) / r.width, 0, 1);
+  scrubF = clamp((clientX - r.left) / TL_PX / Math.max(total(), 0.001), 0, 1);
 }
 function startScrub(e, el) {
   if (!clips.length) return;
@@ -1726,7 +1934,7 @@ function renderCards() {
   clips.forEach((c, i) => {
     const d = document.createElement('div');
     d.className = 'card' + (i === cur ? ' on' : '') + (c.id === selId ? ' sel' : '');
-    d.style.flex = '0 0 ' + Math.max(dur(c) * TL_PX, 6) + 'px';
+    d.style.flex = '0 0 ' + dur(c) * TL_PX + 'px';
     d.dataset.id = c.id;
     const label = c.type === 'video' ? 'VIDEO' : c.name;
     const pics = c.type === 'video' ? stripFrames(c) : [];
@@ -1917,7 +2125,7 @@ function trimMove(e) {
   } else {
     c.out = clamp(k.out0 + d * sp, k.in0 + 0.3 * sp, Math.max(c.srcMax ?? k.out0, k.in0 + 0.3 * sp));
   }
-  if (k.card) k.card.style.flex = '0 0 ' + Math.max(dur(c) * TL_PX, 6) + 'px';
+  if (k.card) k.card.style.flex = '0 0 ' + dur(c) * TL_PX + 'px';
   // The transition buttons at the cuts follow the edge while it moves
   const cs = cards.querySelectorAll('.card');
   cards.querySelectorAll('.seam').forEach((s, j) => { if (cs[j + 1]) s.style.left = cs[j + 1].offsetLeft + 'px'; });
@@ -2232,6 +2440,7 @@ async function exportVideo() {
   let drawing = true, mode = 'video', ec = clips[0], ecImgT0 = 0;
   const draw = () => {
     if (!drawing) return;
+    let ovFx = null;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
     const sk = shakeFx((performance.now() - expStart) / 1000);
     const shaking = sk.dx !== 0 || sk.dy !== 0;
@@ -2249,6 +2458,7 @@ async function exportVideo() {
       const s = Math.min(cv.width / dw, cv.height / dh);
       const loc = mode === 'video' ? clamp((v.currentTime - ec.in) / spd(ec), 0, dur(ec)) : (performance.now() - ecImgT0) / 1000;
       const fx = clipEffect(ec, loc), tr = transFx(clips.indexOf(ec), loc), kv = kfAt(ec, loc);
+      ovFx = fx;
       ctx.save();
       ctx.translate(cv.width / 2 + ((tr.x / 100) + tr.jx + kv.x + fx.x) * cv.width, cv.height / 2 + (tr.jy + kv.y + fx.y) * cv.width);
       ctx.rotate((ec.adj.r + kv.r + fx.r) * Math.PI / 180);
@@ -2259,6 +2469,7 @@ async function exportVideo() {
       ctx.drawImage(src, -sw * s / 2, -sh * s / 2, sw * s, sh * s);
       ctx.restore();
     }
+    if (ovFx) drawFrameFx(ctx, ovFx, cv.width, cv.height);
     if (ovSnap) {
       const isImg = ovSnap.type === 'image';
       const el2 = (performance.now() - expStart) / 1000;
@@ -2414,7 +2625,7 @@ function shakeCss() {
 function renderShake() {
   $('shakeRowWrap').hidden = !shake;
   if (!shake) return;
-  const W = $('shakeRow').clientWidth, T = Math.max(total(), 0.001);
+  const T = Math.max(total(), 0.001), W = T * TL_PX;
   const left = clamp(shake.start / T, 0, 1) * W;
   const width = Math.max(44, Math.min(shake.len / T * W, W - left)); // 18px handle + 26px body to grab
   const block = $('shakeBlock');
@@ -2444,7 +2655,7 @@ $('shakeBlock').addEventListener('pointerdown', e => {
 $('shakeBlock').addEventListener('pointermove', e => {
   if (!shakeMove || !shake) return;
   if (Math.abs(e.clientX - shakeMove.x) > 6) shakeMove.moved = true;
-  const W = $('shakeRow').clientWidth || 1, T = Math.max(total(), 0.001);
+  const T = Math.max(total(), 0.001), W = T * TL_PX;
   const ds = (e.clientX - shakeMove.x) / W * T;
   if (shakeMove.mode === 'move') shake.start = clamp(shakeMove.start + ds, 0, Math.max(0, T - 0.2));
   else shake.len = clamp(shakeMove.len + ds, 0.6, Math.max(0.6, T - shake.start));
@@ -2475,22 +2686,96 @@ const FX_TILES = [['none', 'None'], ['fadeIn', 'Fade in'], ['fadeOut', 'Fade out
 // 4K quality: when on, exports are 4K (3840 pixels on the long side) instead of 1080p. Remembered on this phone.
 let export4k = saved('cc-export-4k') === '1';
 const FX_FRAME = '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 17l5-5 3.5 3.5 2.5-2.5 5 5"/>';
+// The icon for each new effect's tile, by group (drawn for this app, not copied from any other)
+const FX_CAT_ICON = {
+  Color: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/>',
+  Light: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+  Frame: '<path d="M4 8V5.5h2.5M17.5 5.5H20V8M20 16v2.5h-2.5M6.5 18.5H4V16"/><rect x="8" y="9" width="8" height="6" rx="1"/>',
+  Motion: '<path d="M3 9h9M3 15h6M11 6l6 6-6 6"/>',
+  Retro: '<path d="M3 14l3-6 3 6 3-6 3 6 3-6 3 6"/>'
+};
+// Each new effect's tile loops its own numbers, so the tile shows what the clip will do. Built once per effect.
+const TILE_LOOP = 1.6, TILE_STEPS = 20, TILE_PX = 28, OV_CH = ['wht', 'bars', 'lines', 'vig', 'leak'];
+const TILE_PARTS = new Map();
+function tileFilter(fx, W) {
+  return `brightness(${(fx.bright * 100).toFixed(1)}%) contrast(${(fx.con * 100).toFixed(1)}%) saturate(${(fx.sat * 100).toFixed(1)}%) grayscale(${(fx.gray * 100).toFixed(1)}%) sepia(${(fx.sep * 100).toFixed(1)}%) invert(${(fx.inv * 100).toFixed(1)}%) hue-rotate(${fx.hue.toFixed(2)}deg) blur(${(fx.blur * W).toFixed(3)}px)`;
+}
+function tileParts(id) {
+  if (TILE_PARTS.has(id)) return TILE_PARTS.get(id);
+  const S = [];
+  for (let i = 0; i <= TILE_STEPS; i++) S.push({ ...NEUTRAL_FX, ...newFx(id, TILE_LOOP * i / TILE_STEPS, TILE_LOOP) });
+  const pct = i => (100 * i / TILE_STEPS).toFixed(2) + '%';
+  const P = TILE_PX;
+  const frames = S.map((fx, i) => pct(i) + '{transform:translate(' + (fx.x * P).toFixed(2) + 'px,' + (fx.y * P).toFixed(2) + 'px) rotate(' + fx.r.toFixed(2) + 'deg) scale(' + (fx.s * fx.sx).toFixed(4) + ',' + fx.s.toFixed(4) + ');filter:' + tileFilter(fx, P) + ';opacity:' + fx.a.toFixed(3) + '}').join('');
+  let css = '@keyframes fxT-' + id + '{' + frames + '}#fxActs .fx-' + id + ' svg{animation:fxT-' + id + ' ' + TILE_LOOP + 's linear infinite}';
+  const max = {};
+  for (const ch of OV_CH.concat(['grain'])) max[ch] = Math.max(0, ...S.map(s => s[ch]));
+  const maxFx = { ...NEUTRAL_FX, ...max, lx: S[0].lx, lc: S[0].lc };
+  const layers = fxLayers(maxFx, P);
+  if (maxFx.leak > 0) layers.push(leakCss(maxFx));
+  const ratio = s => Math.max(0, ...OV_CH.filter(ch => max[ch] > 0).map(ch => s[ch] / max[ch]));
+  let html = '';
+  if (layers.length) { // the overlay sits at its strongest, and fades with the effect
+    css += '@keyframes fxO-' + id + '{' + S.map((s, i) => pct(i) + '{opacity:' + ratio(s).toFixed(3) + '}').join('') + '}#fxActs .fxO-' + id + '{animation:fxO-' + id + ' ' + TILE_LOOP + 's linear infinite}';
+    html += '<i class="fxOv fxO-' + id + '" style="background:' + layers.join(',') + '"></i>';
+  }
+  if (max.grain > 0) {
+    css += '@keyframes fxG-' + id + '{' + S.map((s, i) => pct(i) + '{opacity:' + (s.grain / max.grain).toFixed(3) + '}').join('') + '}#fxActs .fxG-' + id + '{animation:fxG-' + id + ' ' + TILE_LOOP + 's linear infinite}';
+    html += '<i class="fxOv fxGrainT fxG-' + id + '"></i>';
+  }
+  const parts = { css, html };
+  TILE_PARTS.set(id, parts);
+  return parts;
+}
+// The group of a tile. A chip before each group jumps the row to it. Shake and 4K quality have no group.
+function fxGroupOf(id) {
+  const m = MORE_BY_ID.get(id);
+  if (m) return m[2];
+  return id === 'shake' || id === '4k' ? null : 'Classic';
+}
+function jumpTo(cat) {
+  const row = $('fxActs');
+  const t = row.querySelector('.fxTile[data-cat="' + cat + '"]');
+  if (!t) return;
+  row.scrollTo({ left: t.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - 10, behavior: 'smooth' });
+}
+// The loops and overlays of the new tiles go on the page once
+(function addTileCss() {
+  const st = document.createElement('style');
+  st.textContent = MORE_FX.map(e => tileParts(e[0]).css).join('') +
+    '#fxGrain{background-image:' + GRAIN_URL + '}' +
+    '#fxActs .fxGrainT{mix-blend-mode:overlay;background-image:' + GRAIN_URL + ';background-size:14px 14px}' +
+    '@media (prefers-reduced-motion: reduce){#fxActs .fxOv{animation:none!important}}';
+  document.head.appendChild(st);
+})();
 function renderFx() {
   const c = clips.find(x => x.id === selId);
   const row = $('fxActs');
-  row.querySelectorAll('.fxTile').forEach(b => b.remove());
+  row.querySelectorAll('.fxTile, .fxJump').forEach(b => b.remove());
+  let group = null;
   for (const [id, name] of FX_TILES) {
+    const g = fxGroupOf(id);
+    if (g && g !== group) {
+      group = g;
+      const j = document.createElement('button');
+      j.className = 'fxJump'; j.dataset.cat = g; j.textContent = g;
+      row.appendChild(j);
+    }
     const b = document.createElement('button');
     b.className = 'fxTile';
     b.dataset.fx = id;
+    b.dataset.cat = g || '';
     const on = id === 'shake' ? !!shake : id === '4k' ? export4k : !!c && (c.anim || 'none') === id;
     if (on) b.classList.add('on');
-    const pic = id === '4k' ? '<text x="12" y="15" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">4K</text>' : FX_FRAME;
-    b.innerHTML = `<span class="fxPic fx-${id}"><svg viewBox="0 0 24 24">${pic}${id === 'none' ? '<path d="M4 4l16 16"/>' : ''}</svg></span><span class="fxName">${name}</span>`;
+    const more = MORE_BY_ID.get(id);
+    const pic = id === '4k' ? '<text x="12" y="15" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none">4K</text>' : more ? FX_CAT_ICON[more[2]] : FX_FRAME;
+    b.innerHTML = `<span class="fxPic fx-${id}"><svg viewBox="0 0 24 24">${pic}${id === 'none' ? '<path d="M4 4l16 16"/>' : ''}</svg>${more ? tileParts(id).html : ''}</span><span class="fxName">${name}</span>`;
     row.appendChild(b);
   }
 }
 $('fxActs').addEventListener('click', e => {
+  const j = e.target.closest('.fxJump');
+  if (j) { jumpTo(j.dataset.cat); return; }
   const b = e.target.closest('.fxTile');
   if (!b) return;
   const id = b.dataset.fx;
@@ -2589,7 +2874,7 @@ function renderOvBlock() {
   $('ovRowWrap').hidden = !overlay; // the Overlay row only shows when there is an overlay
   if (!overlay) { blk.hidden = true; $('ovText').hidden = false; return; }
   $('ovText').hidden = true; blk.hidden = false;
-  const W = $('ovRow').clientWidth, T = Math.max(total(), 0.001);
+  const T = Math.max(total(), 0.001), W = T * TL_PX;
   const left = clamp(overlay.start / T, 0, 1) * W;
   const width = Math.max(60, Math.min(overlay.len / T * W, W - left));
   blk.style.left = left + 'px';
@@ -2606,7 +2891,7 @@ $('ovBlock').addEventListener('pointerdown', e => {
 $('ovBlock').addEventListener('pointermove', e => {
   if (!ovMove || !overlay) return;
   if (Math.abs(e.clientX - ovMove.x) > 6) ovMove.moved = true;
-  const W = $('ovRow').clientWidth || 1, T = Math.max(total(), 0.001);
+  const T = Math.max(total(), 0.001), W = T * TL_PX;
   const ds = (e.clientX - ovMove.x) / W * T;
   if (ovMove.mode === 'move') overlay.start = clamp(ovMove.start + ds, 0, Math.max(0, T - 0.2));
   else overlay.len = clamp(ovMove.len + ds, 0.5, Math.max(0.5, T - overlay.start));
