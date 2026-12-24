@@ -702,8 +702,8 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   .tabs svg { width: 28px !important; height: 28px !important; }
 
   /* Settings, friends, profile and messages: a wider centred column */
-  #settings, #friends, #accounts, #profile, #dm { max-width: 880px; }
-  #settings, #friends, #accounts, #profile { font-size: 16px; padding-left: 40px; padding-right: 40px; }
+  #settings, #friends, #accounts, #profile, #dm, #templates { max-width: 880px; }
+  #settings, #friends, #accounts, #profile, #templates { font-size: 16px; padding-left: 40px; padding-right: 40px; }
   .au-wrap { max-width: 560px; }
   .au-box { max-width: 440px; padding: 30px; border-radius: 24px; }
   #note { font-size: 14px; padding: 8px 24px; }
@@ -763,6 +763,29 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   #home .hm-invite svg{width:26px;height:26px}
   #invite{max-width:880px;padding-left:40px;padding-right:40px}
 }
+/* Templates: the gallery screen, its tabs and the save and detail sheets */
+/* The save and detail sheets sit above the screen (the shared sheet layer is below it) */
+#tplSave,#tplDetail{z-index:40}
+/* The screen covers the home screen the way Friends and Settings do */
+#templates{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.tp-tabs{display:flex;gap:8px;margin:0 0 14px}
+.tp-tab{flex:1;height:42px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-weight:600}
+.tp-tab.on{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.tp-row{display:flex;width:100%;background:none;border:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tp-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.tp-info strong{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-sub{font-size:13px;color:var(--muted)}
+.tp-field{display:grid;gap:6px;font-size:14px;color:var(--muted);margin:0 0 12px;text-align:left}
+.tp-field input,.tp-field textarea{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;width:100%;box-sizing:border-box}
+.tp-check{display:flex;gap:10px;align-items:center;font-size:15px;margin:2px 0 10px;color:var(--text)}
+.tp-check input{width:18px;height:18px;margin:0}
+.tp-note{font-size:13px;line-height:1.4;color:var(--muted);margin:0 0 14px;text-align:left}
+.tp-by{font-size:14px;color:var(--muted);margin:-6px 0 8px;text-align:left}
+.tp-desc{font-size:15px;line-height:1.4;margin:0 0 10px;text-align:left}
+.tp-go{width:100%;height:48px;margin:0 0 8px;border-radius:16px}
+.tp-more{display:block;width:100%;margin:6px 0 0}
+.tp-danger{color:#ff3b30}
+.tp-busy{opacity:.55;pointer-events:none}
 </style>
 <script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE3NiIgaGVpZ2h0PSIxNzYiIHJ4PSI0MiIgZmlsbD0iIzIxMjEyNSIgc3Ryb2tlPSIjNWM1YzYwIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MCA5MCkgc2NhbGUoNC42KSB0cmFuc2xhdGUoLTE0LjI1IC0xMikiPgogICAgPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTggNS41djEzYTEgMSAwIDAgMCAxLjUuODZsMTAuNS02LjVhMSAxIDAgMCAwIDAtMS43Mkw5LjUgNC42NEExIDEgMCAwIDAgOCA1LjV6Ii8+CiAgPC9nPgo8L3N2Zz4K">
@@ -776,7 +799,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <button class="hm-menu" id="menuBtn" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
   <button class="hm-bell" id="bellBtn" aria-label="Messages" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hm-badge" id="bellBadge" hidden></span></button>
   <div class="hm-drop" id="bellDrop" hidden></div>
-  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuBoard">Leaderboard</button><button id="menuProfile">Profile</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button><button id="menuLogout">Log out</button></div>
+  <div class="hm-drop" id="menuDrop" hidden><button id="menuFriends">Friends</button><button id="menuBoard">Leaderboard</button><button id="menuTemplates">Templates</button><button id="menuProfile">Profile</button><button id="menuSwitch">Accounts</button><button id="menuSettings">Settings</button><button id="menuCode">Enter code</button><button id="menuLogout">Log out</button></div>
   </div>
   <h1 class="greet">Your projects</h1>
   <p class="sub">Edit videos and photos with precision.</p>
@@ -1177,7 +1200,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <header class="top">
     <button class="sq" id="back" aria-label="Back to home">&#10005;</button>
     <button class="title" id="sTitle">Unnamed</button>
-    <button class="pri" id="exp" disabled>Export</button><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div>
+    <button class="pri" id="exp" disabled>Export</button><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" id="saveTpl">Save as template</button><button type="button" data-home>Home</button></div></div>
   </header>
   <div id="stage">
     <div id="empty"><b>Nothing here yet</b>Go back and tap New project to add media</div>
@@ -1351,6 +1374,48 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 </div>
 
 <button id="msgToast" class="msg-toast" hidden><span id="msgToastText"></span><b aria-hidden="true">&#8250;</b></button>
+<section id="templates" hidden>
+  <div class="st-head"><button class="sq" id="tpBack" aria-label="Back to home">&#8249;</button><span class="st-h">Templates</span><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div></div>
+  <div class="tp-tabs" role="tablist">
+    <button type="button" class="tp-tab on" id="tpTabGallery" role="tab" aria-selected="true">Gallery</button>
+    <button type="button" class="tp-tab" id="tpTabMine" role="tab" aria-selected="false">My templates</button>
+  </div>
+  <p class="fr-err" id="tpErr" hidden></p>
+  <p class="fr-ok" id="tpOk" hidden></p>
+  <div class="st-group">
+    <div class="st-card" id="tpList"></div>
+    <p class="fr-empty" id="tpEmpty" hidden></p>
+  </div>
+  <button class="cancel tp-more" id="tpMore" type="button" hidden>Show more</button>
+</section>
+
+<div class="sheet" id="tplSave" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Save as template">
+    <h4>Save as template</h4>
+    <label class="tp-field">Name<input id="tplTitle" maxlength="60" placeholder="My edit"></label>
+    <label class="tp-field">Description<textarea id="tplDesc" maxlength="200" rows="3" placeholder="What is in it"></textarea></label>
+    <label class="tp-check"><input type="checkbox" id="tplPublic"> Show in the gallery</label>
+    <p class="tp-note">The template keeps your photos and videos, up to 50 MB in total. Only share media you made or have permission to use. Only you can delete a template.</p>
+    <p class="fr-err" id="tplErr" hidden></p>
+    <button class="pri tp-go" id="tplGo" type="button">Save template</button>
+    <button class="cancel" id="tplCancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<div class="sheet" id="tplDetail" hidden>
+  <div class="sheet-card" role="dialog" aria-label="Template">
+    <h4 id="tdTitle"></h4>
+    <p class="tp-by" id="tdBy"></p>
+    <p class="tp-desc" id="tdDesc"></p>
+    <p class="tp-note" id="tdStats"></p>
+    <p class="fr-err" id="tdErr" hidden></p>
+    <button class="opt" id="tdUse" type="button">Use template<small>Open it in the studio with its clips, text and effects</small></button>
+    <button class="opt" id="tdShow" type="button" hidden>Show in gallery<small>Other people can see and use it</small></button>
+    <button class="opt" id="tdHide" type="button" hidden>Take out of gallery<small>Only you can see it</small></button>
+    <button class="opt tp-danger" id="tdDelete" type="button" hidden>Delete template<small>Removes the template and its photos and videos</small></button>
+    <button class="cancel" id="tdClose" type="button">Close</button>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 // One video element plays; four hidden ones preload the next four clips so quick cuts are seamless
@@ -4191,7 +4256,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v206';
+  const build = 'v207';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4520,7 +4585,7 @@ $('menuSettings').onclick = () => { menuDrop.hidden = true; paintAppearance(); r
 $('setBack').onclick = () => { $('settings').hidden = true; $('home').hidden = false; };
 // Three-line menus (Friends, Accounts, Profile, Settings, Studio): Home returns to the homepage
 function openHome() {
-  ['friends', 'accounts', 'profile', 'settings', 'studio'].forEach(id => { $(id).hidden = true; });
+  ['friends', 'accounts', 'profile', 'settings', 'studio', 'templates'].forEach(id => { $(id).hidden = true; });
   stopDm(); $('dm').hidden = true;
   goHome();
   window.scrollTo(0, 0);
@@ -6001,6 +6066,304 @@ async function addFiles(files) {
   note(skipped ? skipped + ' file(s) could not be read. Videos should be MP4 or MOV.' : 'Drag the bar, the ruler or the video to scrub. Swipe the clips sideways to see the rest.');
 }
 
+// Templates: save an edit for others to use, browse the gallery, and open a template as a new project.
+// A template keeps the clips' trims, speed, adjustments, effects, keyframes and text as plain data, plus the
+// photos and videos themselves, which are uploaded straight to storage through links the account server makes.
+const TPL_MAX_BYTES = 52428800; // 50 MB of media per template; the server checks the same limit
+const TPL_PAGE = 30;            // gallery page size; the server returns this many at most
+let tplTab = 'gallery', tplOpen = null, tplBefore = null, tplSeq = 0, tplBusy = false;
+
+// A copy of a value that holds only plain data: blob: and data: links are left out, since they only work on this phone.
+function tplCopy(v) {
+  if (typeof v === 'string') return /^(blob|data):/i.test(v) ? undefined : v;
+  if (Array.isArray(v)) return v.map(x => { const y = tplCopy(x); return y === undefined ? null : y; });
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const k of Object.keys(v)) { const x = tplCopy(v[k]); if (x !== undefined) o[k] = x; }
+    return o;
+  }
+  return typeof v === 'function' ? undefined : v;
+}
+
+// One clip as it is saved: its settings, with the phone-only parts (ids, links, frame strips) left out.
+function tplClipData(c, mediaIdx, srcLen) {
+  const o = {};
+  for (const k of Object.keys(c)) {
+    if (k === 'id' || k === 'url' || k === 'thumb' || k === 'strip') continue;
+    const x = tplCopy(c[k]);
+    if (x !== undefined) o[k] = x;
+  }
+  o.media = mediaIdx;
+  o.srcLen = srcLen;
+  return o;
+}
+
+// The distinct photos and videos the clips use, in order of first use.
+function tplMedia() {
+  const list = [], idx = new Map();
+  for (const c of clips) {
+    if (!c.url || idx.has(c.url)) continue;
+    idx.set(c.url, list.length);
+    list.push({ url: c.url, kind: c.type === 'image' ? 'image' : 'video' });
+  }
+  return { list, idx };
+}
+
+// The length of a video file, from its own data. Slow phones get a time limit; 0 means unknown.
+function tplVideoLength(blob) {
+  return new Promise(res => {
+    const v = document.createElement('video');
+    const u = URL.createObjectURL(blob);
+    let done = false;
+    const fin = d => { if (!done) { done = true; clearTimeout(tm); URL.revokeObjectURL(u); res(d); } };
+    const tm = setTimeout(() => fin(0), 8000);
+    v.muted = true; v.preload = 'metadata';
+    v.onloadedmetadata = () => fin(isFinite(v.duration) && v.duration > 0 ? v.duration : 0);
+    v.onerror = () => fin(0);
+    v.src = u;
+  });
+}
+
+function tplSize(bytes) {
+  const mb = bytes / 1048576;
+  return (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB';
+}
+
+function tplSaveErr(msg) { $('tplErr').textContent = msg; $('tplErr').hidden = !msg; }
+function tplSetBusy(on) { tplBusy = on; $('tplGo').classList.toggle('tp-busy', on); $('tplGo').textContent = on ? 'Saving...' : 'Save template'; }
+
+// Save the studio's edit as a template.
+function tplOpenSave() {
+  document.querySelectorAll('.navm-drop').forEach(d => { d.hidden = true; });
+  if (!ME) { note('Sign in to save templates.'); return; }
+  if (!clips.length) { note('Add a photo or video first.'); return; }
+  $('tplTitle').value = curProject && curProject.name !== 'Unnamed' ? curProject.name : '';
+  $('tplDesc').value = '';
+  $('tplPublic').checked = false;
+  tplSaveErr('');
+  $('tplSave').hidden = false;
+}
+
+async function tplSave() {
+  if (tplBusy) return;
+  const title = $('tplTitle').value.trim(), description = $('tplDesc').value.trim();
+  const shared = $('tplPublic').checked;
+  if (!title) { tplSaveErr('Give the template a name.'); return; }
+  if (!ME) { tplSaveErr('Sign in to save templates.'); return; }
+  tplSaveErr('');
+  tplSetBusy(true);
+  try {
+    const { list, idx } = tplMedia();
+    const files = [];
+    for (const m of list) {
+      const blob = await (await fetch(m.url)).blob();
+      files.push({ blob, kind: m.kind, bytes: blob.size, type: blob.type, len: m.kind === 'video' ? await tplVideoLength(blob) : 0 });
+    }
+    const total = files.reduce((n, f) => n + f.bytes, 0);
+    if (total > TPL_MAX_BYTES) { tplSaveErr('A template can hold 50 MB of photos and videos. This edit has ' + tplSize(total) + '.'); return; }
+    const data = {
+      v: 1,
+      clips: clips.map(c => { const i = idx.get(c.url); return tplClipData(c, i, i == null ? 0 : files[i].len); }),
+      texts: texts.map(t => tplCopy(t)),
+    };
+    const meta = files.map((f, i) => ({ idx: i, kind: f.kind, bytes: f.bytes }));
+    const token = tokenFor(ME.key);
+    const r = await accountApi('template_save', { token, title, description, data, media: meta });
+    if (r.error) { tplSaveErr(r.message); return; }
+    for (const m of r.media) {
+      const f = files[m.idx];
+      const put = await fetch(m.url, { method: 'PUT', headers: { 'content-type': f.type || (f.kind === 'video' ? 'video/mp4' : 'image/jpeg') }, body: f.blob });
+      if (!put.ok) { tplSaveErr('A photo or video did not upload. Check your connection and try again.'); return; }
+    }
+    const c = await accountApi('template_commit', { token, id: r.id });
+    if (c.error) { tplSaveErr(c.message); return; }
+    if (shared) {
+      const p = await accountApi('template_publish', { token, id: r.id, visibility: 'public' });
+      if (p.error) note('Saved to My templates, but it could not be shared. Open My templates to share it.');
+      else note('Saved and shared in the gallery.');
+    } else {
+      note('Saved to My templates.');
+    }
+    $('tplSave').hidden = true;
+  } catch (e) {
+    tplSaveErr('Could not save the template. Try again.');
+  } finally {
+    tplSetBusy(false);
+  }
+}
+
+// The Templates screen.
+function tplShow() {
+  ['home', 'friends', 'accounts', 'profile', 'settings', 'studio', 'board'].forEach(id => { $(id).hidden = true; });
+  $('menuDrop').hidden = true;
+  $('templates').hidden = false;
+  window.scrollTo(0, 0);
+  tplSetTab('gallery');
+}
+
+function tplSetTab(tab) {
+  tplTab = tab;
+  $('tpTabGallery').classList.toggle('on', tab === 'gallery');
+  $('tpTabMine').classList.toggle('on', tab === 'mine');
+  $('tpTabGallery').setAttribute('aria-selected', String(tab === 'gallery'));
+  $('tpTabMine').setAttribute('aria-selected', String(tab === 'mine'));
+  tplLoad(true);
+}
+
+function tplMsg(msg, kind) {
+  $('tpErr').textContent = kind === 'err' ? msg : ''; $('tpErr').hidden = kind !== 'err' || !msg;
+  $('tpOk').textContent = kind === 'ok' ? msg : ''; $('tpOk').hidden = kind !== 'ok' || !msg;
+}
+
+function tplSub(t, mine) {
+  const parts = [];
+  if (!mine && t.author) parts.push('by ' + t.author);
+  parts.push(t.clip_count + (t.clip_count === 1 ? ' clip' : ' clips'));
+  parts.push(tplSize(t.media_bytes));
+  if (mine) parts.push(t.status !== 'ready' ? 'Not finished' : (t.visibility === 'public' ? 'In the gallery' : 'Private'));
+  return parts.join(' · ');
+}
+
+function tplRow(t, mine) {
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'st-row tp-row';
+  const info = document.createElement('span');
+  info.className = 'tp-info';
+  const title = document.createElement('strong');
+  title.textContent = t.title;
+  const sub = document.createElement('span');
+  sub.className = 'tp-sub';
+  sub.textContent = tplSub(t, mine);
+  info.append(title, sub);
+  row.append(info);
+  row.onclick = () => tplDetail(t, mine);
+  return row;
+}
+
+async function tplLoad(reset) {
+  const seq = ++tplSeq;
+  if (reset) { tplBefore = null; $('tpList').textContent = ''; }
+  $('tpEmpty').hidden = true; $('tpMore').hidden = true; tplMsg('', '');
+  if (tplTab === 'mine') {
+    if (!ME) { $('tpEmpty').textContent = 'Sign in to see and save your templates.'; $('tpEmpty').hidden = false; return; }
+    const r = await accountApi('template_mine', { token: tokenFor(ME.key) });
+    if (seq !== tplSeq) return;
+    if (r.error) { tplMsg(r.message, 'err'); return; }
+    for (const t of r.items) $('tpList').appendChild(tplRow(t, true));
+    if (!r.items.length) { $('tpEmpty').textContent = 'No templates yet. Open an edit in the studio and choose Save as template from its menu.'; $('tpEmpty').hidden = false; }
+    return;
+  }
+  const r = await accountApi('template_gallery', tplBefore ? { before: tplBefore } : {});
+  if (seq !== tplSeq) return;
+  if (r.error) { tplMsg(r.message, 'err'); return; }
+  for (const t of r.items) $('tpList').appendChild(tplRow(t, false));
+  if (!$('tpList').children.length) { $('tpEmpty').textContent = 'No shared templates yet.'; $('tpEmpty').hidden = false; }
+  if (r.items.length === TPL_PAGE) { tplBefore = r.items[r.items.length - 1].made_at; $('tpMore').hidden = false; }
+}
+
+// Detail sheet: use the template, or (for your own) share, hide or delete it.
+function tplDetail(t, mine) {
+  tplOpen = { id: t.id, mine, title: t.title };
+  $('tdTitle').textContent = t.title;
+  $('tdBy').textContent = mine ? 'Your template' : (t.author ? 'By ' + t.author : '');
+  $('tdDesc').textContent = t.description || '';
+  $('tdStats').textContent = tplSub(t, mine);
+  $('tdErr').hidden = true;
+  // Gallery rows carry no status (they are all finished); your own drafts cannot be used until they are finished.
+  $('tdUse').hidden = mine && t.status !== 'ready';
+  $('tdShow').hidden = !(mine && t.status === 'ready' && t.visibility === 'private');
+  $('tdHide').hidden = !(mine && t.status === 'ready' && t.visibility === 'public');
+  $('tdDelete').hidden = !mine;
+  $('tplDetail').hidden = false;
+}
+
+function tplDetailErr(msg) { $('tdErr').textContent = msg; $('tdErr').hidden = !msg; }
+
+async function tplSetVisibility(visibility) {
+  if (!ME || !tplOpen) return;
+  if (visibility === 'public' && !confirm('Show this template in the gallery? Only share photos and videos you made or have permission to use.')) return;
+  const r = await accountApi('template_publish', { token: tokenFor(ME.key), id: tplOpen.id, visibility });
+  if (r.error) { tplDetailErr(r.message); return; }
+  $('tplDetail').hidden = true;
+  tplMsg(visibility === 'public' ? 'Shown in the gallery.' : 'Taken out of the gallery.', 'ok');
+  tplSetTab('mine');
+}
+
+async function tplDelete() {
+  if (!ME || !tplOpen || !confirm('Delete this template? Its photos and videos are removed too.')) return;
+  const r = await accountApi('template_delete', { token: tokenFor(ME.key), id: tplOpen.id });
+  if (r.error) { tplDetailErr(r.message); return; }
+  $('tplDetail').hidden = true;
+  tplMsg('Template deleted.', 'ok');
+  tplLoad(true);
+}
+
+// Open a template as a project: its photos and videos are downloaded, then the clips are rebuilt as they were saved.
+async function tplUse() {
+  if (tplBusy || !tplOpen) return;
+  tplBusy = true;
+  $('tdUse').classList.add('tp-busy');
+  tplDetailErr('');
+  try {
+    const body = { id: tplOpen.id };
+    if (ME) body.token = tokenFor(ME.key);
+    const r = await accountApi('template_get', body);
+    if (r.error) { tplDetailErr(r.message); return; }
+    const urls = new Map();
+    for (const m of r.media) {
+      const blob = await (await fetch(m.url)).blob();
+      urls.set(m.idx, URL.createObjectURL(blob));
+    }
+    $('tplDetail').hidden = true;
+    if (!clips.length) {
+      curProject = { id: newId(), name: r.title };
+      projects.unshift(curProject);
+      saveProjects();
+    }
+    const firstNew = clips.length;
+    $('templates').hidden = true;
+    openStudio();
+    for (const c of r.data.clips || []) {
+      const url = urls.get(c.media);
+      if (!url) continue;
+      const clip = {};
+      for (const k of Object.keys(c)) if (k !== 'media' && k !== 'srcLen') clip[k] = c[k];
+      clip.id = newId();
+      clip.url = url;
+      clips.push(clip);
+      if (clip.type === 'image') { clip.thumb = url; continue; }
+      clip.thumb = '';
+      if (c.srcLen > 0) startStrip(clip, url, c.srcLen);
+      else videoThumb(url).then(th => { if (th) { clip.thumb = th; renderCards(); } });
+    }
+    for (const t of r.data.texts || []) texts.push({ ...t, id: 'tx' + (++txtSeq) });
+    if (clips.length > firstNew) loadClip(firstNew);
+    renderCards();
+    if (texts.length) renderTexts();
+    note(firstNew ? 'Added to your project.' : 'Opened ' + r.title + '.');
+  } catch (e) {
+    tplDetailErr('Could not open this template. Check your connection and try again.');
+  } finally {
+    tplBusy = false;
+    $('tdUse').classList.remove('tp-busy');
+  }
+}
+
+// Wiring.
+$('menuTemplates').onclick = () => { tplShow(); };
+$('tpBack').onclick = () => { $('templates').hidden = true; $('home').hidden = false; window.scrollTo(0, 0); };
+$('tpTabGallery').onclick = () => tplSetTab('gallery');
+$('tpTabMine').onclick = () => tplSetTab('mine');
+$('tpMore').onclick = () => tplLoad(false);
+$('saveTpl').onclick = () => tplOpenSave();
+$('tplGo').onclick = () => tplSave();
+$('tplCancel').onclick = () => { $('tplSave').hidden = true; };
+$('tdClose').onclick = () => { $('tplDetail').hidden = true; };
+$('tdUse').onclick = () => tplUse();
+$('tdShow').onclick = () => tplSetVisibility('public');
+$('tdHide').onclick = () => tplSetVisibility('private');
+$('tdDelete').onclick = () => tplDelete();
 // Keyboard: space toggles playback in the studio
 // Space plays and pauses, except while typing in a text box (titles, the AI prompt)
 document.addEventListener('keydown', e => { if (e.code === 'Space' && !$('studio').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); togglePlay(); } });
