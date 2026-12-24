@@ -524,6 +524,9 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .tk-confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .tk-confirm-btns .tk-edit{margin:0;max-width:none}
 #pvView > .fr-err,#pvView > .fr-ok{text-align:center;margin:12px auto 0;max-width:340px}
+.tk-follow{display:block;width:100%;max-width:340px;height:44px;margin:18px auto 0;border-radius:8px;border:none;background:#fff;color:#000;font:inherit;font-size:15px;font-weight:700}
+.tk-follow.on{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.tk-follow[hidden]{display:none}
 .pv-sheet{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,.55)}
 .pv-sheet[hidden]{display:none}
 .pv-sheet-card{width:100%;max-width:420px;display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
@@ -982,11 +985,13 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <h2 class="tk-name" id="pvName"></h2>
     <div class="tk-stats">
       <div><b id="pvFriendsN">0</b><span>Friends</span></div>
+      <div id="pvFollowersBox" hidden><b id="pvFollowersN">0</b><span>Followers</span></div>
       <div><b id="pvJoined">-</b><span>Joined</span></div>
     </div>
     <button class="tk-edit" id="pvEditBtn" type="button">Edit profile</button>
     <p class="tk-bio" id="pvBio" hidden></p>
     <button class="tk-link" id="pvAddBio" type="button" hidden>+ Add bio</button>
+    <button class="tk-follow" id="pvFollow" type="button" hidden>Follow</button>
     <div class="tk-friendacts" id="pvFriendActs" hidden>
       <button class="tk-edit" id="pvUnfriend" type="button">Unfriend</button>
       <button class="tk-edit tk-danger" id="pvBlock" type="button">Block</button>
@@ -4188,7 +4193,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v204';
+  const build = 'v205';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -5577,6 +5582,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) ring
 const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/;
 let prKey = null, prViewOnly = false, prPhoto = null, prLetter = '', prFrom = 'home', prEditing = false;
 let prRel = { friend: false, blocked: false }; // whether the person being viewed is a friend, or was blocked by you (from profile_get)
+let prFollow = { canFollow: false, following: false, followers: 0 }; // follow state from profile_get; canFollow is false until the server sends it
 function setProfMsg(err, ok) {
   $('prErr').textContent = err || ''; $('prErr').hidden = !err;
   $('prOk').textContent = ok || ''; $('prOk').hidden = !ok;
@@ -5623,6 +5629,11 @@ function paintView() {
   $('pvEditBtn').hidden = !mine;
   $('pvFriends').hidden = !mine;
   $('pvShare').hidden = mine;
+  $('pvFollowersBox').hidden = !prFollow.canFollow;
+  $('pvFollowersN').textContent = prFollow.followers;
+  $('pvFollow').hidden = mine || !prFollow.canFollow || prRel.blocked;
+  $('pvFollow').textContent = prFollow.following ? 'Following' : 'Follow';
+  $('pvFollow').classList.toggle('on', prFollow.following);
   $('pvSettingsBtn').hidden = !mine;
   $('pvFriendActs').hidden = mine || !prRel.friend || prRel.blocked;
   $('pvBlockedActs').hidden = mine || !prRel.blocked;
@@ -5638,6 +5649,7 @@ async function openProfile(k, viewOnly, from) {
   prAcc = r.account;
   prKey = prAcc.key; prViewOnly = !!viewOnly; prPhoto = prAcc.photo || null; prFrom = from || 'home';
   prRel = { friend: !!r.friend, blocked: !!r.blocked };
+  prFollow = { canFollow: typeof r.following === 'boolean', following: r.following === true, followers: r.followers || 0 };
   $('home').hidden = true; $('friends').hidden = true; $('accounts').hidden = true; $('settings').hidden = true; stopDm(); $('dm').hidden = true;
   $('profile').hidden = false;
   setProfMsg('', ''); setPvMsg('', ''); pvHideConfirm(); pvSheet(false);
@@ -5727,6 +5739,18 @@ $('pvBlock').onclick = pvAskBlock;
 $('pvUnblock').onclick = pvUnblockPerson;
 $('pvConfirmNo').onclick = pvHideConfirm;
 $('pvConfirmYes').onclick = async () => { const run = pvPending; pvHideConfirm(); if (run) await run(); };
+
+// Follow is one-way and needs no approval. Following someone does not give access to their messages or calls.
+async function pvFollowToggle() {
+  if (!ME || !prKey) return;
+  const follow = !prFollow.following;
+  setPvMsg('', '');
+  const r = await accountApi(follow ? 'follow' : 'unfollow', { token: tokenFor(ME.key), key: prKey });
+  if (r.error) return setPvMsg(r.message, '');
+  prFollow = { canFollow: true, following: r.following === true, followers: r.followers || 0 };
+  paintView();
+}
+$('pvFollow').onclick = pvFollowToggle;
 
 // Block asks first. Both the profile's Block button and the Share sheet's Block use this.
 function pvAskBlock() {
