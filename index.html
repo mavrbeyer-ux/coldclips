@@ -513,6 +513,17 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .tk-stats span{display:block;margin-top:2px;color:var(--muted);font-size:13px}
 .tk-edit{display:block;width:100%;max-width:340px;height:44px;margin:18px auto 0;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:700}
 .tk-edit[hidden]{display:none}
+.tk-friendacts{display:grid;justify-items:center;gap:10px;margin:18px auto 0;max-width:340px}
+.tk-friendacts[hidden]{display:none}
+.tk-friendacts .tk-edit{margin:0}
+.tk-friendacts .tk-note{text-align:center;margin:0}
+.tk-edit.tk-danger{color:#ff6b6b}
+.tk-confirm{margin:18px auto 0;max-width:340px;text-align:center}
+.tk-confirm[hidden]{display:none}
+.tk-confirm p{margin:0;font-size:15px;line-height:1.4}
+.tk-confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tk-confirm-btns .tk-edit{margin:0;max-width:none}
+#pvView > .fr-err,#pvView > .fr-ok{text-align:center;margin:12px auto 0;max-width:340px}
 .tk-bio{margin:14px auto 0;max-width:330px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .tk-bio[hidden]{display:none}
 .tk-link{background:none;border:none;color:#3ea8ff;font:inherit;font-size:15px;font-weight:700;padding:10px 0 0}
@@ -872,6 +883,10 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <h3>Friends</h3>
     <div class="st-card" id="frList"></div>
   </div>
+  <div class="st-group" id="frBlockedGroup" hidden>
+    <h3>Blocked</h3>
+    <div class="st-card" id="frBlocked"></div>
+  </div>
 </section>
 <section id="invite" hidden>
   <div class="st-head"><button class="sq" id="inviteBack" type="button" aria-label="Back to home">&#8249;</button><span class="st-h">Invite friends</span><span></span></div>
@@ -966,6 +981,23 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     <button class="tk-edit" id="pvEditBtn" type="button">Edit profile</button>
     <p class="tk-bio" id="pvBio" hidden></p>
     <button class="tk-link" id="pvAddBio" type="button" hidden>+ Add bio</button>
+    <div class="tk-friendacts" id="pvFriendActs" hidden>
+      <button class="tk-edit" id="pvUnfriend" type="button">Unfriend</button>
+      <button class="tk-edit tk-danger" id="pvBlock" type="button">Block</button>
+    </div>
+    <div class="tk-friendacts" id="pvBlockedActs" hidden>
+      <p class="tk-note">You blocked this person. They can't message you, call you or send you friend requests.</p>
+      <button class="tk-edit" id="pvUnblock" type="button">Unblock</button>
+    </div>
+    <div class="tk-confirm" id="pvConfirm" hidden>
+      <p id="pvConfirmText"></p>
+      <div class="tk-confirm-btns">
+        <button class="tk-edit" id="pvConfirmNo" type="button">Cancel</button>
+        <button class="tk-edit tk-danger" id="pvConfirmYes" type="button">Yes</button>
+      </div>
+    </div>
+    <p class="fr-err" id="pvErr" hidden></p>
+    <p class="fr-ok" id="pvOk" hidden></p>
   </div>
   <div id="prEdit" hidden>
     <div class="tk-top">
@@ -4142,7 +4174,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v202';
+  const build = 'v203';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4764,6 +4796,7 @@ async function renderFriends() {
   $('frName').disabled = !ME; $('frAdd').disabled = !ME;
   $('frName').placeholder = ME ? 'Username' : 'Create an account to add friends';
   pend.innerHTML = ''; list.innerHTML = '';
+  $('frBlocked').innerHTML = ''; $('frBlockedGroup').hidden = true;
   if (!ME) {
     const why = noMeText();
     pend.appendChild(frEmpty(why || 'Create an account to see requests.'));
@@ -4783,6 +4816,10 @@ async function renderFriends() {
   r.out.forEach(f => pend.appendChild(frRow(f.name, 'Pending', [['Cancel', () => frAct('friend_cancel', f.key)]])));
   if (!r.friends.length) list.appendChild(frEmpty('No friends yet.'));
   r.friends.forEach(f => frFriend(list, f));
+  // People you blocked. Unblock here, or from their profile.
+  const blocked = r.blocked || [];
+  $('frBlockedGroup').hidden = !blocked.length;
+  blocked.forEach(f => $('frBlocked').appendChild(frRow(f.name, 'Blocked', [['Unblock', () => frAct('unblock', f.key)]])));
 }
 $('frForm').onsubmit = async e => {
   e.preventDefault();
@@ -5522,6 +5559,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) ring
 // Profile screen (TikTok style): photo, name, status, bio, friends, and a username that changes once every 30 days.
 const UNAME_WAIT = 30 * DAY_MS, UNAME_RE = /^[A-Za-z0-9._]{3,24}$/;
 let prKey = null, prViewOnly = false, prPhoto = null, prLetter = '', prFrom = 'home', prEditing = false;
+let prRel = { friend: false, blocked: false }; // whether the person being viewed is a friend, or was blocked by you (from profile_get)
 function setProfMsg(err, ok) {
   $('prErr').textContent = err || ''; $('prErr').hidden = !err;
   $('prOk').textContent = ok || ''; $('prOk').hidden = !ok;
@@ -5568,6 +5606,8 @@ function paintView() {
   $('pvEditBtn').hidden = !mine;
   $('pvFriends').hidden = !mine;
   $('pvSettingsBtn').hidden = !mine;
+  $('pvFriendActs').hidden = mine || !prRel.friend || prRel.blocked;
+  $('pvBlockedActs').hidden = mine || !prRel.blocked;
   $('pvPhotoBtn').disabled = !mine;
   $('pvFriendsN').textContent = a.friends || 0;
   $('pvJoined').textContent = a.made ? new Date(a.made).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '-';
@@ -5579,9 +5619,10 @@ async function openProfile(k, viewOnly, from) {
   if (r.error) return note(r.message);
   prAcc = r.account;
   prKey = prAcc.key; prViewOnly = !!viewOnly; prPhoto = prAcc.photo || null; prFrom = from || 'home';
+  prRel = { friend: !!r.friend, blocked: !!r.blocked };
   $('home').hidden = true; $('friends').hidden = true; $('accounts').hidden = true; $('settings').hidden = true; stopDm(); $('dm').hidden = true;
   $('profile').hidden = false;
-  setProfMsg('', '');
+  setProfMsg('', ''); setPvMsg('', ''); pvHideConfirm();
   showProfEdit(false);
   paintView();
   window.scrollTo(0, 0);
@@ -5625,6 +5666,49 @@ function goBackFromProfile() {
   else $('home').hidden = false;
   window.scrollTo(0, 0);
 }
+// Unfriend, Block and Unblock, from a friend's profile. Unfriend and Block ask first, inline.
+let pvPending = null;
+function setPvMsg(err, ok) {
+  $('pvErr').textContent = err || ''; $('pvErr').hidden = !err;
+  $('pvOk').textContent = ok || ''; $('pvOk').hidden = !ok;
+}
+function pvAsk(text, label, run) {
+  pvPending = run;
+  $('pvConfirmText').textContent = text;
+  $('pvConfirmYes').textContent = label;
+  $('pvConfirm').hidden = false;
+}
+function pvHideConfirm() { pvPending = null; $('pvConfirm').hidden = true; }
+async function pvRelAct(action) {
+  if (!ME || !prKey) return false;
+  const r = await accountApi(action, { token: tokenFor(ME.key), key: prKey });
+  if (r.error) { setPvMsg(r.message, ''); return false; }
+  return true;
+}
+async function pvUnfriend() {
+  if (!(await pvRelAct('friend_remove'))) return;
+  prRel = { friend: false, blocked: false };
+  prFrom = 'friends';
+  goBackFromProfile();
+}
+async function pvBlockPerson() {
+  if (!(await pvRelAct('block'))) return;
+  prRel = { friend: false, blocked: true };
+  prFrom = 'friends';
+  goBackFromProfile();
+}
+async function pvUnblockPerson() {
+  setPvMsg('', '');
+  if (!(await pvRelAct('unblock'))) return;
+  prRel = { friend: false, blocked: false };
+  setPvMsg('', 'Unblocked. You can send a friend request again.');
+  paintView();
+}
+$('pvUnfriend').onclick = () => pvAsk('Remove @' + prAcc.name + ' from your friends? You can add them again later.', 'Unfriend', pvUnfriend);
+$('pvBlock').onclick = () => pvAsk('Block @' + prAcc.name + '? They will be removed from your friends. They can\'t message you, call you or send you friend requests.', 'Block', pvBlockPerson);
+$('pvUnblock').onclick = pvUnblockPerson;
+$('pvConfirmNo').onclick = pvHideConfirm;
+$('pvConfirmYes').onclick = async () => { const run = pvPending; pvHideConfirm(); if (run) await run(); };
 $('pvBack').onclick = goBackFromProfile;
 $('pvEditBtn').onclick = () => openEdit(null);
 $('pvAddBio').onclick = () => openEdit('prBio');
