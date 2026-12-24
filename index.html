@@ -524,6 +524,11 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .tk-confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .tk-confirm-btns .tk-edit{margin:0;max-width:none}
 #pvView > .fr-err,#pvView > .fr-ok{text-align:center;margin:12px auto 0;max-width:340px}
+.pv-sheet{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,.55)}
+.pv-sheet[hidden]{display:none}
+.pv-sheet-card{width:100%;max-width:420px;display:grid;gap:10px;padding:14px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.pv-sheet-card .tk-edit{margin:0;max-width:none}
+.pv-sheet-title{margin:4px 0 6px;text-align:center;font-size:15px;font-weight:700;color:var(--muted)}
 .tk-bio{margin:14px auto 0;max-width:330px;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
 .tk-bio[hidden]{display:none}
 .tk-link{background:none;border:none;color:#3ea8ff;font:inherit;font-size:15px;font-weight:700;padding:10px 0 0}
@@ -964,6 +969,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       </div>
       <span class="tk-handle-top" id="pvHandle"></span>
       <div class="tk-slot tk-end">
+        <button class="tk-ico" id="pvShare" type="button" aria-label="Share this profile"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
         <button class="tk-ico" id="pvFriends" type="button" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2 21c1-4 4-6 8-6s7 2 8 6M19 8v6M16 11h6"/></svg></button>
         <div class="navm"><button class="tk-ico navm-btn" id="pvMenu" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="navm-drop" hidden><button type="button" data-home>Home</button><button type="button" id="pvSettingsBtn">Settings</button></div></div>
       </div>
@@ -998,6 +1004,14 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
     </div>
     <p class="fr-err" id="pvErr" hidden></p>
     <p class="fr-ok" id="pvOk" hidden></p>
+  </div>
+  <div class="pv-sheet" id="pvSheet" hidden>
+    <div class="pv-sheet-card" role="dialog" aria-modal="true" aria-labelledby="pvSheetTitle">
+      <p class="pv-sheet-title" id="pvSheetTitle"></p>
+      <button class="tk-edit" id="pvSheetShare" type="button">Share profile</button>
+      <button class="tk-edit tk-danger" id="pvSheetBlock" type="button">Block</button>
+      <button class="tk-edit" id="pvSheetCancel" type="button">Cancel</button>
+    </div>
   </div>
   <div id="prEdit" hidden>
     <div class="tk-top">
@@ -4174,7 +4188,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v203';
+  const build = 'v204';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4989,27 +5003,30 @@ $('acPkAdd').onclick = async () => {
 const INVITE_KEY = 'cc-invite';
 (function takeInviteLink() {
   const u = new URL(location.href);
-  const who = (u.searchParams.get('invite') || '').trim().toLowerCase();
-  if (!/^[a-z0-9_.-]{1,40}$/.test(who)) return;
-  keep(INVITE_KEY, who);
-  u.searchParams.delete('invite');
+  const ok = s => /^[a-z0-9_.-]{1,40}$/.test(s);
+  const from = (u.searchParams.get('invite') || '').trim().toLowerCase();
+  const shared = (u.searchParams.get('who') || '').trim().toLowerCase(); // a person shared from their profile
+  if (!ok(from)) return;
+  keep(INVITE_KEY, ok(shared) ? from + '>' + shared : from);
+  u.searchParams.delete('invite'); u.searchParams.delete('who');
   history.replaceState(null, '', u.pathname + u.search + u.hash);
 })();
 
 // Shows a saved invite once someone is signed in. It is shown once, then forgotten.
 function offerInvite() {
-  const who = saved(INVITE_KEY);
-  if (!who || !ME) return;
+  const [from, shared] = (saved(INVITE_KEY) || '').split('>');
+  if (!from || !ME) return;
   keep(INVITE_KEY, '');
-  if (who === ME.key) return;
+  if (from === ME.key || shared === ME.key) return;
+  const pick = shared || from; // the Add box fills in the person who was shared, or the inviter
   $('home').hidden = true;
   $('friends').hidden = false;
   setFrMsg('', '');
   frOpen = null;
   renderFriends();
   window.scrollTo(0, 0);
-  $('frName').value = who;
-  setFrMsg('', who + ' invited you. Tap Add to send a friend request.');
+  $('frName').value = pick;
+  setFrMsg('', shared ? from + ' shared ' + shared + ' with you. Tap Add to send a friend request.' : from + ' invited you. Tap Add to send a friend request.');
 }
 
 // The invite screen: the signed-in person's own link, sent in a message or copied.
@@ -5605,6 +5622,7 @@ function paintView() {
   $('pvAddBio').hidden = !(mine && !bio);
   $('pvEditBtn').hidden = !mine;
   $('pvFriends').hidden = !mine;
+  $('pvShare').hidden = mine;
   $('pvSettingsBtn').hidden = !mine;
   $('pvFriendActs').hidden = mine || !prRel.friend || prRel.blocked;
   $('pvBlockedActs').hidden = mine || !prRel.blocked;
@@ -5622,7 +5640,7 @@ async function openProfile(k, viewOnly, from) {
   prRel = { friend: !!r.friend, blocked: !!r.blocked };
   $('home').hidden = true; $('friends').hidden = true; $('accounts').hidden = true; $('settings').hidden = true; stopDm(); $('dm').hidden = true;
   $('profile').hidden = false;
-  setProfMsg('', ''); setPvMsg('', ''); pvHideConfirm();
+  setProfMsg('', ''); setPvMsg('', ''); pvHideConfirm(); pvSheet(false);
   showProfEdit(false);
   paintView();
   window.scrollTo(0, 0);
@@ -5705,10 +5723,47 @@ async function pvUnblockPerson() {
   paintView();
 }
 $('pvUnfriend').onclick = () => pvAsk('Remove @' + prAcc.name + ' from your friends? You can add them again later.', 'Unfriend', pvUnfriend);
-$('pvBlock').onclick = () => pvAsk('Block @' + prAcc.name + '? They will be removed from your friends. They can\'t message you, call you or send you friend requests.', 'Block', pvBlockPerson);
+$('pvBlock').onclick = pvAskBlock;
 $('pvUnblock').onclick = pvUnblockPerson;
 $('pvConfirmNo').onclick = pvHideConfirm;
 $('pvConfirmYes').onclick = async () => { const run = pvPending; pvHideConfirm(); if (run) await run(); };
+
+// Block asks first. Both the profile's Block button and the Share sheet's Block use this.
+function pvAskBlock() {
+  pvAsk('Block @' + prAcc.name + '? They will be removed from your friends. They can\'t message you, call you or send you friend requests.', 'Block', pvBlockPerson);
+}
+
+// Share a person's account. The link opens the Friends screen for the person who receives it, with that account filled in.
+// The Share sheet also has Block.
+function pvSheet(on) { $('pvSheet').hidden = !on; }
+function pvShareLink() {
+  return ME && prKey ? location.origin + location.pathname + '?invite=' + encodeURIComponent(ME.key) + '&who=' + encodeURIComponent(prKey) : '';
+}
+function pvCopyLink(link) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return setPvMsg('Could not copy the link.', '');
+  navigator.clipboard.writeText(link).then(() => setPvMsg('', 'Link copied.'), () => setPvMsg('Could not copy the link.', ''));
+}
+async function pvShareProfile() {
+  const link = pvShareLink();
+  pvSheet(false);
+  if (!link) return;
+  if (!navigator.share) return pvCopyLink(link);
+  try {
+    await navigator.share({ title: 'ColdClips', text: ME.name + ' shared @' + prAcc.name + ' on ColdClips. Add them as a friend:', url: link });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // the person closed the share sheet
+    pvCopyLink(link);
+  }
+}
+$('pvShare').onclick = () => {
+  $('pvSheetTitle').textContent = '@' + prAcc.name;
+  $('pvSheetBlock').hidden = prRel.blocked;
+  pvSheet(true);
+};
+$('pvSheetShare').onclick = pvShareProfile;
+$('pvSheetBlock').onclick = () => { pvSheet(false); pvAskBlock(); };
+$('pvSheetCancel').onclick = () => pvSheet(false);
+$('pvSheet').onclick = e => { if (e.target === $('pvSheet')) pvSheet(false); }; // a tap outside the card closes it
 $('pvBack').onclick = goBackFromProfile;
 $('pvEditBtn').onclick = () => openEdit(null);
 $('pvAddBio').onclick = () => openEdit('prBio');
