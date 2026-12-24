@@ -726,6 +726,23 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .call-note[hidden]{display:none!important}
 .call-btn.no svg{transform:rotate(135deg)}
 .dm-acts{display:flex;align-items:center;justify-self:end}
+/* Invite button on Home, and the invite screen (app v202). The invite screen follows the Friends screen. */
+#home .hm-invite{position:absolute;right:112px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--line);color:#fff;cursor:pointer}
+#home .hm-invite svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#invite{position:fixed;inset:0;z-index:30;background:#000;overflow:auto;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 32px)}
+#invite[hidden]{display:none!important}
+.ios-glass #invite{background:transparent}
+.invite-card{padding:18px}
+.invite-note{margin:0 0 14px;color:#8e8e8e;font-size:15px;line-height:1.4}
+.invite-card .fr-input{display:block;width:100%}
+.invite-btns{display:flex;gap:10px;margin-top:12px}
+.invite-btns .fr-btn{flex:1}
+.fr-btn.alt{background:var(--surface2);color:#fff}
+@media (min-width: 900px) and (pointer: fine) {
+  #home .hm-invite{right:130px;width:52px;height:52px;border-radius:14px}
+  #home .hm-invite svg{width:26px;height:26px}
+  #invite{max-width:880px;padding-left:40px;padding-right:40px}
+}
 </style>
 <script>try{var ip=/iPhone|iPod/.test(navigator.userAgent);if(ip&&localStorage.getItem('cc-glass')!=='0')document.documentElement.classList.add('ios-glass');var ap=localStorage.getItem('cc-appearance'),am=new Date().getMonth();if((ap==='christmas'&&am===11)||(ap==='halloween'&&am===9))document.documentElement.dataset.theme=ap;var gs=localStorage.getItem('cc-glass-strength');if(gs!==null){document.documentElement.style.setProperty('--gb',Math.round(gs*0.3)+'px');document.documentElement.style.setProperty('--gk',(gs/100*1.37).toFixed(3));}}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjE3NiIgaGVpZ2h0PSIxNzYiIHJ4PSI0MiIgZmlsbD0iIzIxMjEyNSIgc3Ryb2tlPSIjNWM1YzYwIiBzdHJva2Utd2lkdGg9IjQiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5MCA5MCkgc2NhbGUoNC42KSB0cmFuc2xhdGUoLTE0LjI1IC0xMikiPgogICAgPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTggNS41djEzYTEgMSAwIDAgMCAxLjUuODZsMTAuNS02LjVhMSAxIDAgMCAwIDAtMS43Mkw5LjUgNC42NEExIDEgMCAwIDAgOCA1LjV6Ii8+CiAgPC9nPgo8L3N2Zz4K">
@@ -735,6 +752,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 
 <section id="home" hidden>
   <div class="hm-top"><div class="brand"><svg class="hm-logo" viewBox="14 40 130 180" aria-hidden="true"><g transform="translate(72 130)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(60)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(120)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(180)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(240)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/><path transform="rotate(300)" d="M0 0V-52M0 -34L-11 -45M0 -34L11 -45"/></g></svg>ColdClips</div>
+  <button class="hm-invite" id="inviteBtn" type="button" aria-label="Invite friends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.6 18.4c1.1-2.4 3-3.6 5.4-3.6s4.3 1.2 5.4 3.6"/></svg></button>
   <button class="hm-menu" id="menuBtn" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
   <button class="hm-bell" id="bellBtn" aria-label="Messages" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="hm-badge" id="bellBadge" hidden></span></button>
   <div class="hm-drop" id="bellDrop" hidden></div>
@@ -853,6 +871,22 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div class="st-group">
     <h3>Friends</h3>
     <div class="st-card" id="frList"></div>
+  </div>
+</section>
+<section id="invite" hidden>
+  <div class="st-head"><button class="sq" id="inviteBack" type="button" aria-label="Back to home">&#8249;</button><span class="st-h">Invite friends</span><span></span></div>
+  <div class="st-group">
+    <h3>Your link</h3>
+    <div class="st-card invite-card">
+      <p class="invite-note">Send this link in a message. When your friend opens it and signs in, they can add you as a friend.</p>
+      <input id="inviteLink" class="fr-input" type="text" readonly aria-label="Your invite link">
+      <div class="invite-btns">
+        <button class="fr-btn" id="inviteSend" type="button">Send link</button>
+        <button class="fr-btn alt" id="inviteCopy" type="button">Copy</button>
+      </div>
+      <p class="fr-err" id="inviteErr" hidden></p>
+      <p class="fr-ok" id="inviteOk" hidden></p>
+    </div>
   </div>
 </section>
 <section id="board" hidden>
@@ -4108,7 +4142,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v201';
+  const build = 'v202';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4793,7 +4827,7 @@ $('menuBoard').onclick = () => { menuDrop.hidden = true; $('home').hidden = true
 $('bdBack').onclick = () => { $('board').hidden = true; $('home').hidden = false; };
 
 // Remembered sign-in: the account stays signed in through page refreshes until Log out is pressed.
-function setMe(acc) { ME = acc || null; keep(AU_ME, acc ? JSON.stringify(acc) : ''); }
+function setMe(acc) { ME = acc || null; keep(AU_ME, acc ? JSON.stringify(acc) : ''); if (ME) setTimeout(offerInvite, 0); }
 function cachedMe() { try { const a = JSON.parse(saved(AU_ME) || 'null'); return a && a.key ? a : null; } catch (e) { return null; } }
 
 // Passkeys: sign in with Face ID, Touch ID or the screen lock instead of typing a password.
@@ -4912,6 +4946,75 @@ $('acPkAdd').onclick = async () => {
   renderPasskeys();
 };
 
+// Invite links. A friend's link is the app's address with ?invite=their-username on the end.
+// Opening it remembers the invite. Once that person signs in, the Friends screen opens with the inviter filled in,
+// and the friend request is sent only when they tap Add.
+const INVITE_KEY = 'cc-invite';
+(function takeInviteLink() {
+  const u = new URL(location.href);
+  const who = (u.searchParams.get('invite') || '').trim().toLowerCase();
+  if (!/^[a-z0-9_.-]{1,40}$/.test(who)) return;
+  keep(INVITE_KEY, who);
+  u.searchParams.delete('invite');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+})();
+
+// Shows a saved invite once someone is signed in. It is shown once, then forgotten.
+function offerInvite() {
+  const who = saved(INVITE_KEY);
+  if (!who || !ME) return;
+  keep(INVITE_KEY, '');
+  if (who === ME.key) return;
+  $('home').hidden = true;
+  $('friends').hidden = false;
+  setFrMsg('', '');
+  frOpen = null;
+  renderFriends();
+  window.scrollTo(0, 0);
+  $('frName').value = who;
+  setFrMsg('', who + ' invited you. Tap Add to send a friend request.');
+}
+
+// The invite screen: the signed-in person's own link, sent in a message or copied.
+function inviteLink() {
+  return ME ? location.origin + location.pathname + '?invite=' + encodeURIComponent(ME.key) : '';
+}
+function setInviteMsg(err, ok) {
+  $('inviteErr').textContent = err || ''; $('inviteErr').hidden = !err;
+  $('inviteOk').textContent = ok || ''; $('inviteOk').hidden = !ok;
+}
+function inviteOpen() {
+  $('home').hidden = true;
+  $('invite').hidden = false;
+  window.scrollTo(0, 0);
+  const link = inviteLink();
+  $('inviteLink').value = link;
+  $('inviteSend').disabled = !link;
+  $('inviteCopy').disabled = !link;
+  setInviteMsg(link ? '' : (noMeText() || 'Create an account to invite friends.'), '');
+}
+function inviteCopy(link, okText) {
+  const failed = () => { $('inviteLink').select(); setInviteMsg('Copy the link from the box above.', ''); };
+  if (!navigator.clipboard || !navigator.clipboard.writeText) return failed();
+  navigator.clipboard.writeText(link).then(() => setInviteMsg('', okText), failed);
+}
+// Opens the phone's own share sheet (Messages is in it on iPhone). Without a share sheet, the link is copied.
+async function inviteSend() {
+  const link = inviteLink();
+  if (!link) return;
+  if (!navigator.share) return inviteCopy(link, 'Link copied. Paste it into Messages.');
+  try {
+    await navigator.share({ title: 'ColdClips', text: ME.name + ' invited you to ColdClips. Add them as a friend:', url: link });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // the person closed the share sheet
+    inviteCopy(link, 'Sharing did not open, so the link was copied.');
+  }
+}
+
+$('inviteBtn').onclick = inviteOpen;
+$('inviteBack').onclick = () => { $('invite').hidden = true; $('home').hidden = false; };
+$('inviteSend').onclick = inviteSend;
+$('inviteCopy').onclick = () => inviteCopy(inviteLink(), 'Link copied.');
 // Messages with friends. They are kept on the account server, so both phones see them.
 // An open conversation checks for new messages every few seconds.
 let dm = null; // { key, name, msgs, friendRead, timer, pulling, sending, drawn }
