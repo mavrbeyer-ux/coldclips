@@ -461,6 +461,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 .fr-err,.fr-ok{margin:0;padding:0 16px 12px;font-size:14px;font-weight:600}
 .fr-err{color:#ff3b30}
 .fr-ok{color:rgba(255,255,255,.8)}
+.fr-hint{margin:-4px 0 0;padding:0 16px 12px;font-size:13px;line-height:1.35;color:var(--muted)}
 .fr-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--line)}
 .fr-item:first-child{border-top:none}
 .fr-item > div:first-child{min-width:0}
@@ -873,19 +874,16 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
 <section id="friends" hidden>
   <div class="st-head"><button class="sq" id="frBack" aria-label="Back to home">&#8249;</button><span class="st-h">Friends</span><div class="navm"><button class="sq navm-btn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="navm-drop" hidden><button type="button" data-home>Home</button></div></div></div>
   <div class="st-group">
-    <h3>Add</h3>
+    <h3>Follow</h3>
     <div class="st-card">
       <form id="frForm" class="fr-form" novalidate>
         <input id="frName" class="fr-input" placeholder="Username" autocomplete="off" autocapitalize="off" maxlength="40">
-        <button class="fr-btn" id="frAdd" type="submit">Add</button>
+        <button class="fr-btn" id="frAdd" type="submit">Follow</button>
       </form>
+      <p class="fr-hint">You become friends when you both follow each other.</p>
       <p class="fr-err" id="frErr" hidden></p>
       <p class="fr-ok" id="frOk" hidden></p>
     </div>
-  </div>
-  <div class="st-group">
-    <h3>Pending</h3>
-    <div class="st-card" id="frPending"></div>
   </div>
   <div class="st-group">
     <h3>Friends</h3>
@@ -901,7 +899,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
   <div class="st-group">
     <h3>Your link</h3>
     <div class="st-card invite-card">
-      <p class="invite-note">Send this link in a message. When your friend opens it and signs in, they can add you as a friend.</p>
+      <p class="invite-note">Send this link in a message. When your friend opens it and signs in, they can follow you. You become friends once you both follow each other.</p>
       <input id="inviteLink" class="fr-input" type="text" readonly aria-label="Your invite link">
       <div class="invite-btns">
         <button class="fr-btn" id="inviteSend" type="button">Send link</button>
@@ -997,7 +995,7 @@ button.st-pick[aria-checked="true"]{border-color:var(--pri);background:var(--sur
       <button class="tk-edit tk-danger" id="pvBlock" type="button">Block</button>
     </div>
     <div class="tk-friendacts" id="pvBlockedActs" hidden>
-      <p class="tk-note">You blocked this person. They can't message you, call you or send you friend requests.</p>
+      <p class="tk-note">You blocked this person. They can't message you, call you or follow you.</p>
       <button class="tk-edit" id="pvUnblock" type="button">Unblock</button>
     </div>
     <div class="tk-confirm" id="pvConfirm" hidden>
@@ -4193,7 +4191,7 @@ async function aiRun() {
   if (!clips.length) { aiSay('Add a clip first, then ask me to edit it.'); return; }
   // The AI runs on the viewer's Claude account, inside the Claude app. Elsewhere there is no sample capability.
   // Say which check failed, so a stale copy or a missing permission can be told apart
-  const build = 'v205';
+  const build = 'v206';
   let sample = null, lim = null, why = '';
   if (!window.claude) why = "This copy of ColdClips isn't running inside the Claude app, so AI edits are off here.";
   else {
@@ -4767,7 +4765,7 @@ $('auForm').onsubmit = async e => {
   }
 };
 
-// Friends live on the server, so they show up on every phone. A request waits as pending until the other account accepts it.
+// Friends live on the server, so they show up on every phone. You become friends when you both follow each other.
 function setFrMsg(err, ok) {
   $('frErr').textContent = err || ''; $('frErr').hidden = !err;
   $('frOk').textContent = ok || ''; $('frOk').hidden = !ok;
@@ -4811,44 +4809,40 @@ async function frAct(action, key) {
   if (r.error) setFrMsg(r.message);
 }
 async function renderFriends() {
-  const pend = $('frPending'), list = $('frList');
+  const list = $('frList');
   $('frName').disabled = !ME; $('frAdd').disabled = !ME;
-  $('frName').placeholder = ME ? 'Username' : 'Create an account to add friends';
-  pend.innerHTML = ''; list.innerHTML = '';
+  $('frName').placeholder = ME ? 'Username' : 'Create an account to follow people';
+  list.innerHTML = '';
   $('frBlocked').innerHTML = ''; $('frBlockedGroup').hidden = true;
   if (!ME) {
     const why = noMeText();
-    pend.appendChild(frEmpty(why || 'Create an account to see requests.'));
-    list.appendChild(frEmpty(why || 'Create an account to add friends.'));
+    list.appendChild(frEmpty(why || 'Create an account to make friends.'));
     return;
   }
   const r = await accountApi('social', { token: tokenFor(ME.key) });
-  pend.innerHTML = ''; list.innerHTML = '';
+  list.innerHTML = '';
   if (r.error) {
     setFrMsg(r.message);
-    pend.appendChild(frEmpty('Could not load requests.'));
     list.appendChild(frEmpty('Could not load friends.'));
     return;
   }
-  if (!r.in.length && !r.out.length) pend.appendChild(frEmpty('No pending requests.'));
-  r.in.forEach(f => pend.appendChild(frRow(f.name, 'Wants to be your friend', [['Accept', () => frAct('friend_accept', f.key), 'pri'], ['Decline', () => frAct('friend_decline', f.key)]])));
-  r.out.forEach(f => pend.appendChild(frRow(f.name, 'Pending', [['Cancel', () => frAct('friend_cancel', f.key)]])));
-  if (!r.friends.length) list.appendChild(frEmpty('No friends yet.'));
+  if (!r.friends.length) list.appendChild(frEmpty('No friends yet. Follow someone, and they become your friend when they follow you back.'));
   r.friends.forEach(f => frFriend(list, f));
   // People you blocked. Unblock here, or from their profile.
   const blocked = r.blocked || [];
   $('frBlockedGroup').hidden = !blocked.length;
   blocked.forEach(f => $('frBlocked').appendChild(frRow(f.name, 'Blocked', [['Unblock', () => frAct('unblock', f.key)]])));
 }
+// Following someone. If they already follow you, you become friends at once.
 $('frForm').onsubmit = async e => {
   e.preventDefault();
-  if (!ME) return setFrMsg(noMeText() || 'Create an account to add friends.');
+  if (!ME) return setFrMsg(noMeText() || 'Create an account to follow people.');
   const name = $('frName').value.trim();
   if (!name) return setFrMsg('Type a username.');
-  const r = await accountApi('friend_request', { token: tokenFor(ME.key), name });
+  const r = await accountApi('follow', { token: tokenFor(ME.key), key: name });
   if (r.error) return setFrMsg(r.message);
   $('frName').value = '';
-  setFrMsg('', r.message);
+  setFrMsg('', r.friend ? 'You are now friends with ' + name + '.' : 'You follow ' + name + '. You become friends when they follow you too.');
   renderFriends();
 };
 $('frBack').onclick = () => { $('friends').hidden = true; $('home').hidden = false; };
@@ -5004,7 +4998,7 @@ $('acPkAdd').onclick = async () => {
 
 // Invite links. A friend's link is the app's address with ?invite=their-username on the end.
 // Opening it remembers the invite. Once that person signs in, the Friends screen opens with the inviter filled in,
-// and the friend request is sent only when they tap Add.
+// and they follow that person only when they tap Follow. Friends form when both people follow each other.
 const INVITE_KEY = 'cc-invite';
 (function takeInviteLink() {
   const u = new URL(location.href);
@@ -5023,7 +5017,7 @@ function offerInvite() {
   if (!from || !ME) return;
   keep(INVITE_KEY, '');
   if (from === ME.key || shared === ME.key) return;
-  const pick = shared || from; // the Add box fills in the person who was shared, or the inviter
+  const pick = shared || from; // the Follow box fills in the person who was shared, or the inviter
   $('home').hidden = true;
   $('friends').hidden = false;
   setFrMsg('', '');
@@ -5031,7 +5025,7 @@ function offerInvite() {
   renderFriends();
   window.scrollTo(0, 0);
   $('frName').value = pick;
-  setFrMsg('', shared ? from + ' shared ' + shared + ' with you. Tap Add to send a friend request.' : from + ' invited you. Tap Add to send a friend request.');
+  setFrMsg('', shared ? from + ' shared ' + shared + ' with you. Tap Follow to follow them.' : from + ' invited you. Tap Follow to follow them.');
 }
 
 // The invite screen: the signed-in person's own link, sent in a message or copied.
@@ -5063,7 +5057,7 @@ async function inviteSend() {
   if (!link) return;
   if (!navigator.share) return inviteCopy(link, 'Link copied. Paste it into Messages.');
   try {
-    await navigator.share({ title: 'ColdClips', text: ME.name + ' invited you to ColdClips. Add them as a friend:', url: link });
+    await navigator.share({ title: 'ColdClips', text: ME.name + ' invited you to ColdClips. Follow each other to become friends:', url: link });
   } catch (e) {
     if (e && e.name === 'AbortError') return; // the person closed the share sheet
     inviteCopy(link, 'Sharing did not open, so the link was copied.');
@@ -5731,30 +5725,34 @@ async function pvUnblockPerson() {
   setPvMsg('', '');
   if (!(await pvRelAct('unblock'))) return;
   prRel = { friend: false, blocked: false };
-  setPvMsg('', 'Unblocked. You can send a friend request again.');
+  setPvMsg('', 'Unblocked. You can follow them again.');
   paintView();
 }
-$('pvUnfriend').onclick = () => pvAsk('Remove @' + prAcc.name + ' from your friends? You can add them again later.', 'Unfriend', pvUnfriend);
+$('pvUnfriend').onclick = () => pvAsk('Unfriend @' + prAcc.name + '? You will stop following them, so you are no longer friends.', 'Unfriend', pvUnfriend);
 $('pvBlock').onclick = pvAskBlock;
 $('pvUnblock').onclick = pvUnblockPerson;
 $('pvConfirmNo').onclick = pvHideConfirm;
 $('pvConfirmYes').onclick = async () => { const run = pvPending; pvHideConfirm(); if (run) await run(); };
 
-// Follow is one-way and needs no approval. Following someone does not give access to their messages or calls.
+// Follow needs no approval. When you both follow each other, you become friends. Stopping a follow ends the friendship.
 async function pvFollowToggle() {
   if (!ME || !prKey) return;
-  const follow = !prFollow.following;
+  const follow = !prFollow.following, wasFriend = prRel.friend;
   setPvMsg('', '');
   const r = await accountApi(follow ? 'follow' : 'unfollow', { token: tokenFor(ME.key), key: prKey });
   if (r.error) return setPvMsg(r.message, '');
   prFollow = { canFollow: true, following: r.following === true, followers: r.followers || 0 };
+  prRel = { ...prRel, friend: r.friend === true };
   paintView();
+  if (follow && prRel.friend && !wasFriend) setPvMsg('', 'You are now friends.');
+  else if (follow && !prRel.friend) setPvMsg('', 'You follow @' + prAcc.name + '. You become friends when they follow you too.');
+  else if (!follow && wasFriend && !prRel.friend) setPvMsg('', 'You are no longer friends.');
 }
 $('pvFollow').onclick = pvFollowToggle;
 
 // Block asks first. Both the profile's Block button and the Share sheet's Block use this.
 function pvAskBlock() {
-  pvAsk('Block @' + prAcc.name + '? They will be removed from your friends. They can\'t message you, call you or send you friend requests.', 'Block', pvBlockPerson);
+  pvAsk('Block @' + prAcc.name + '? You will stop being friends. They can\'t message you, call you or follow you.', 'Block', pvBlockPerson);
 }
 
 // Share a person's account. The link opens the Friends screen for the person who receives it, with that account filled in.
@@ -5773,7 +5771,7 @@ async function pvShareProfile() {
   if (!link) return;
   if (!navigator.share) return pvCopyLink(link);
   try {
-    await navigator.share({ title: 'ColdClips', text: ME.name + ' shared @' + prAcc.name + ' on ColdClips. Add them as a friend:', url: link });
+    await navigator.share({ title: 'ColdClips', text: ME.name + ' shared @' + prAcc.name + ' on ColdClips. Follow them to become friends:', url: link });
   } catch (e) {
     if (e && e.name === 'AbortError') return; // the person closed the share sheet
     pvCopyLink(link);
